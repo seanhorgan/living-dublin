@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { VENUES } from './_venues.ts';
 
-const CHECKED = Date.parse('2026-11-30T12:00:00Z');
+const CHECKED = Date.parse('2026-12-03T12:00:00Z');
 export default defineAdapter({
   id: 'venues',
   intervalMs: 24 * 3600e3,

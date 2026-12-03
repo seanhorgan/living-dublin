@@ -16,6 +16,7 @@ import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
+import { askTralee, GeminiIntel } from './intel/gemini.ts';
 
 loadEnv(); installLog(); startWatchdog();
 const gz = promisify(gzip);
@@ -36,6 +37,7 @@ const startPolling = () => runners.sort((a, b) => a.adapter.intervalMs - b.adapt
 for (const a of adapters) if (!registry.some((r) => r.id === a.id)) console.warn(`adapter ${a.id} has no registry record`);
 
 const intel = new Intelligence(store, db);
+const gemini = new GeminiIntel(store, db);
 const seen = new Map<string, string>();
 const safe = (name: string, fn: () => void) => () => { try { fn(); } catch (e) { console.error(`${name}:`, e); } };
 const timers = [
@@ -50,7 +52,7 @@ setTimeout(safe('intel', () => intel.tick()), 15000);
 
 // ---------------------------------------------------------------- protection
 const TRUST = process.env.TRUST_PROXY ?? '';
-const limiter = new RateLimiter(), heavy = new Gate(2, 12), relay = new Gate(4, 24), blocks = new BodyCache(24e6);
+const limiter = new RateLimiter(), heavy = new Gate(2, 12), relay = new Gate(4, 24), askGate = new Gate(2, 10), blocks = new BodyCache(24e6);
 setInterval(() => limiter.prune(), 60000);
 const streams = new Streams(store, +(process.env.MAX_CLIENTS ?? 400), +(process.env.MAX_STREAMS_PER_IP ?? 8));
 const tally = { req: 0, limited: 0, err: 0 };
@@ -75,7 +77,7 @@ const DIST = join(ROOT, 'dist'), PUB = join(ROOT, 'web/public');
 const stats = new Map<string, Stats | null>(); const brs = new Map<string, Buffer>(); const tiles = new BodyCache(+(process.env.TILE_CACHE_MB ?? 96) * 1e6);
 const stat = (p: string) => { let x = stats.get(p); if (x === undefined) { try { x = statSync(p); if (!x.isFile()) x = null; } catch { x = null; } if (stats.size > 20000) stats.clear(); stats.set(p, x); } return x; };
 const SECURITY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-frame-options': 'SAMEORIGIN' };
-const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
 /** Absolute URLs for link previews need the public address. */
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '');
 let indexHtml: Buffer | null = null;
@@ -116,16 +118,40 @@ function cached<T>(key: string, ttl: number, fn: () => Promise<T>): Promise<T> {
 let predictBudget = 3; setInterval(() => { predictBudget = Math.min(3, predictBudget + 1); }, 20000);
 
 const num = (v: string | null, d: number) => { const n = Number(v); return v && Number.isFinite(n) ? n : d; };
+async function readJsonBody(req: IncomingMessage, maxBytes = 4096): Promise<any> {
+  const chunks: Buffer[] = [];
+  let n = 0;
+  for await (const c of req) {
+    const b = Buffer.isBuffer(c) ? c : Buffer.from(c);
+    n += b.length;
+    if (n > maxBytes) throw new Error('body too large');
+    chunks.push(b);
+  }
+  const s = Buffer.concat(chunks).toString('utf8').trim();
+  return s ? JSON.parse(s) : {};
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
   const q = u.searchParams;
-  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' ? 'lookup' : 'api';
+  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' || P === '/api/ask' ? 'lookup' : 'api';
   if (P !== '/api/health' && !allow(key, cls)) return tooMany(res);
   switch (u.pathname) {
     case '/api/stream': if (streams.open(req, res, key) === 'full') tooMany(res, 30); return;
     case '/api/snapshot': { const raw = streams.snapshot().raw; return body(res, await cachedBody('snap', 2000, () => gz(raw, { level: 4 })), 'no-store'); }
     case '/api/health': {
       const up = runners.filter((r) => r.health.state === 'ok').length;
-      return send(req, res, { ok: up > 0, sources: { ok: up, total: runners.length }, entities: store.entities.size, events: store.events.size, viewers: streams.size, uptimeS: Math.round(process.uptime()), rssMb: Math.round(process.memoryUsage().rss / 1e6) });
+      return send(req, res, { ok: up > 0, sources: { ok: up, total: runners.length }, entities: store.entities.size, events: store.events.size, viewers: streams.size, gemini: gemini.status().mode, uptimeS: Math.round(process.uptime()), rssMb: Math.round(process.memoryUsage().rss / 1e6) });
+    }
+    case '/api/gemini/status': return send(req, res, gemini.status(), 200, 'no-store');
+    case '/api/ask': {
+      if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }).end(); return; }
+      let payload: any;
+      try { payload = await readJsonBody(req, 4096); } catch { return send(req, res, { error: 'invalid JSON body' }, 400); }
+      const question = typeof payload?.question === 'string' ? payload.question.trim() : '';
+      if (!question) return send(req, res, { error: 'question required' }, 400);
+      const search = Boolean(payload?.search);
+      const out = await askGate.run(() => askTralee(store, question, { search }));
+      return send(req, res, out, 200, 'no-store');
     }
     case '/api/sources': {
       return body(res, await cachedBody('sources', 10000, () => {
@@ -153,7 +179,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
     case '/api/predictions': {
       const id = q.get('stop') ?? '';
       if (!/^[\w.-]{1,40}$/.test(id)) return send(req, res, { error: 'bad stop' }, 400);
-      const r = runners.find((x) => x.adapter.id === 'mbta-vehicles'); if (!r) return send(req, res, []);
+      const r = runners.find((x) => x.adapter.id === 'irishrail-stations' || x.adapter.id === 'irishrail-trains'); if (!r) return send(req, res, []);
       const hit = memo.get('p:' + id);
       if (!(hit && Date.now() - hit.at < 25000) && predictBudget <= 0) return send(req, res, { error: 'busy' }, 429);
       const { stopPredictions } = await import('./adapters/transit/_predictions.ts');
@@ -194,16 +220,17 @@ function allowedImage(url: string) {
   return imgSet.has(url) || imgPrefix.some((p) => url.startsWith(p) && !url.includes('..'));
 }
 
-const server = createServer({ keepAliveTimeout: 65000, headersTimeout: 15000, requestTimeout: 20000, maxHeaderSize: 16384 }, (req, res) => {
+const server = createServer({ keepAliveTimeout: 65000, headersTimeout: 15000, requestTimeout: 30000, maxHeaderSize: 16384 }, (req, res) => {
   tally.req++; let u: URL; try { u = new URL(req.url ?? '/', 'http://x'); } catch { res.writeHead(400).end(); return; }
-  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
+  const isAsk = u.pathname === '/api/ask' && req.method === 'POST';
+  if (!isAsk && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
   const fail = (e: unknown) => { if (e instanceof Busy) return res.headersSent ? void res.destroy() : tooMany(res, 5); tally.err++; console.error(u.pathname, e); if (!res.headersSent) send(req, res, { error: 'internal' }, 500); else res.destroy(); };
   if (u.pathname.startsWith('/api/')) api(req, res, u).catch(fail); else try { file(req, res, u); } catch (e) { fail(e); }
 });
 server.maxConnections = +(process.env.MAX_CONNECTIONS ?? 2000); server.on('clientError', (_e, sock) => { if (sock.writable) sock.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n'); });
 // own the port before polling: a second copy must never query every source twice
 server.on('error', (e) => { console.error('cannot serve:', e); process.exit(1); });
-server.listen(PORT, HOST, () => { console.log(`Living Boston server on http://localhost:${PORT}`); startPolling(); });
+server.listen(PORT, HOST, () => { console.log(`Living Tralee server on http://localhost:${PORT} (Gemini: ${gemini.status().mode})`); startPolling(); gemini.start(); });
 
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
 let faults = 0; setInterval(() => { faults = 0; }, 60000).unref();
@@ -211,6 +238,7 @@ process.on('uncaughtException', (e) => { console.error('uncaught', e); if (++fau
 let closing = false;
 for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => {
   if (closing) process.exit(0); closing = true;
+  gemini.stop();
   runners.forEach((r) => r.stop()); timers.forEach(clearInterval);
   safe('final', () => { db?.writeEvents(store, seen); db?.close(); })();
   streams.closeAll(); server.closeIdleConnections(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500);

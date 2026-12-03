@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"name":"Tralee Town Centre"},"geometry":{"type":"Polygon","coordinates":[[[-9.713,52.266],[-9.690,52.266],[-9.690,52.277],[-9.713,52.277],[-9.713,52.266]]]}},
+    {"type":"Feature","properties":{"name":"Caherslee & Mounthawk"},"geometry":{"type":"Polygon","coordinates":[[[-9.740,52.272],[-9.710,52.272],[-9.710,52.290],[-9.740,52.290],[-9.740,52.272]]]}},
+    {"type":"Feature","properties":{"name":"Oakpark & North Tralee"},"geometry":{"type":"Polygon","coordinates":[[[-9.710,52.277],[-9.675,52.277],[-9.675,52.296],[-9.710,52.296],[-9.710,52.277]]]}},
+    {"type":"Feature","properties":{"name":"Ballymullen & Manor"},"geometry":{"type":"Polygon","coordinates":[[[-9.695,52.256],[-9.655,52.256],[-9.655,52.277],[-9.695,52.277],[-9.695,52.256]]]}},
+    {"type":"Feature","properties":{"name":"Ballyard & Tralee Bay"},"geometry":{"type":"Polygon","coordinates":[[[-9.730,52.255],[-9.695,52.255],[-9.695,52.268],[-9.730,52.268],[-9.730,52.255]]]}},
+    {"type":"Feature","properties":{"name":"Blennerville"},"geometry":{"type":"Polygon","coordinates":[[[-9.765,52.248],[-9.725,52.248],[-9.725,52.268],[-9.765,52.268],[-9.765,52.248]]]}},
+    {"type":"Feature","properties":{"name":"Spa & Fenit"},"geometry":{"type":"Polygon","coordinates":[[[-9.880,52.262],[-9.755,52.262],[-9.755,52.305],[-9.880,52.305],[-9.880,52.262]]]}},
+    {"type":"Feature","properties":{"name":"Ardfert & Banna"},"geometry":{"type":"Polygon","coordinates":[[[-9.860,52.305],[-9.745,52.305],[-9.745,52.365],[-9.860,52.365],[-9.860,52.305]]]}},
+    {"type":"Feature","properties":{"name":"Ballyheigue & Kerry Head"},"geometry":{"type":"Polygon","coordinates":[[[-9.940,52.365],[-9.770,52.365],[-9.770,52.450],[-9.940,52.450],[-9.940,52.365]]]}},
+    {"type":"Feature","properties":{"name":"Abbeydorney & Kilflynn"},"geometry":{"type":"Polygon","coordinates":[[[-9.730,52.320],[-9.600,52.320],[-9.600,52.390],[-9.730,52.390],[-9.730,52.320]]]}},
+    {"type":"Feature","properties":{"name":"Listowel"},"geometry":{"type":"Polygon","coordinates":[[[-9.550,52.415],[-9.420,52.415],[-9.420,52.475],[-9.550,52.475],[-9.550,52.415]]]}},
+    {"type":"Feature","properties":{"name":"Castleisland"},"geometry":{"type":"Polygon","coordinates":[[[-9.520,52.195],[-9.410,52.195],[-9.410,52.265],[-9.520,52.265],[-9.520,52.195]]]}},
+    {"type":"Feature","properties":{"name":"Farranfore & Kerry Airport"},"geometry":{"type":"Polygon","coordinates":[[[-9.595,52.155],[-9.485,52.155],[-9.485,52.210],[-9.595,52.210],[-9.595,52.155]]]}},
+    {"type":"Feature","properties":{"name":"Castlemaine & Milltown"},"geometry":{"type":"Polygon","coordinates":[[[-9.760,52.130],[-9.640,52.130],[-9.640,52.190],[-9.760,52.190],[-9.760,52.130]]]}},
+    {"type":"Feature","properties":{"name":"Killorglin"},"geometry":{"type":"Polygon","coordinates":[[[-9.840,52.080],[-9.730,52.080],[-9.730,52.135],[-9.840,52.135],[-9.840,52.080]]]}},
+    {"type":"Feature","properties":{"name":"Killarney & Lough Leane"},"geometry":{"type":"Polygon","coordinates":[[[-9.630,52.035],[-9.450,52.035],[-9.450,52.100],[-9.630,52.100],[-9.630,52.035]]]}},
+    {"type":"Feature","properties":{"name":"Slieve Mish Mountains"},"geometry":{"type":"Polygon","coordinates":[[[-9.940,52.180],[-9.750,52.180],[-9.750,52.248],[-9.940,52.248],[-9.940,52.180]]]}},
+    {"type":"Feature","properties":{"name":"Castlegregory & Maharees"},"geometry":{"type":"Polygon","coordinates":[[[-10.090,52.230],[-9.950,52.230],[-9.950,52.340],[-10.090,52.340],[-10.090,52.230]]]}},
+    {"type":"Feature","properties":{"name":"Dingle"},"geometry":{"type":"Polygon","coordinates":[[[-10.300,52.115],[-10.200,52.115],[-10.200,52.175],[-10.300,52.175],[-10.300,52.115]]]}}
+  ]
+}

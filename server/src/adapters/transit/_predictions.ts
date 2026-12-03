@@ -1,31 +1,29 @@
-import type { Basis } from '../../../../shared/model.ts';
-import { ts } from '../../core/adapter.ts';
-import { mbta, type Getter } from './_mbta.ts';
+import { xmlAll, xmlText, type AdapterContext } from '../../core/adapter.ts';
 
-export interface Prediction { route: string; name: string; color: string; headsign: string; dir: number; minutes: number | null; t: number | null; status: string; stopsAway?: number; track?: string; vehicle?: string; basis: Basis }
+export interface Departure { route: string; color: string; headsign: string; minutes?: number; t?: number; status?: string; basis: 'estimated' | 'scheduled' }
 
-/** Next departures at one MBTA stop or parent station. One API request; callers cache and budget. */
-export async function stopPredictions(ctx: Getter, stopId: string, limit = 24): Promise<Prediction[]> {
-  if (!/^[\w.-]{1,40}$/.test(stopId)) throw new Error('bad stop id');
-  const d = await mbta(ctx, `/predictions?filter[stop]=${stopId}&include=route,trip,schedule`
-    + '&fields[route]=short_name,long_name,color,type&fields[trip]=headsign,name&fields[schedule]=departure_time,arrival_time');
-  const inc = new Map<string, any>((d.included ?? []).map((i: any) => [i.type + ':' + i.id, i.attributes])), now = Date.now(), out: Prediction[] = [];
-  for (const p of d.data ?? []) {
-    const a = p.attributes, rel = (k: string) => p.relationships?.[k]?.data?.id as string | undefined;
-    if (a.schedule_relationship === 'SKIPPED' || a.schedule_relationship === 'CANCELLED') continue;
-    const route = rel('route') ?? '', r = inc.get('route:' + route), trip = inc.get('trip:' + rel('trip')), sch = inc.get('schedule:' + rel('schedule'));
-    if (a.departure_time == null && a.arrival_time != null) continue; // terminates here
-    const live = ts(a.departure_time ?? a.arrival_time), plan = ts(sch?.departure_time), t = live ?? plan;
-    if (t == null && !a.status) continue;
-    if (t != null && t < now - 45e3) continue;
-    // an explicit status ("Boarding") wins; otherwise say how it compares with the timetable
-    const late = live != null && plan != null ? Math.round((live - plan) / 60e3) : 0;
+/** On-demand live departures for an Irish Rail station code (e.g. TRLEE, FFORE, KLRNY, RMORE). */
+export async function stopPredictions(ctx: AdapterContext, stopCode: string): Promise<Departure[]> {
+  if (!/^[A-Z0-9]{3,6}$/i.test(stopCode)) return [];
+  const xml = await ctx.text(`https://api.irishrail.ie/realtime/realtime.asmx/getStationDataByCodeXML?StationCode=${encodeURIComponent(stopCode.toUpperCase())}`);
+  const out: Departure[] = [], now = Date.now();
+  for (const node of xmlAll(xml, 'objStationData')) {
+    const dest = xmlText(node.inner, 'Destination').trim();
+    const orig = xmlText(node.inner, 'Origin').trim();
+    const code = xmlText(node.inner, 'Traincode').trim();
+    const due = +xmlText(node.inner, 'Duein');
+    const late = +xmlText(node.inner, 'Late');
+    const exp = xmlText(node.inner, 'Expdepart').trim() || xmlText(node.inner, 'Exparrival').trim();
+    const status = xmlText(node.inner, 'Status').trim();
+    if (!dest && !orig) continue;
+    const headsign = dest ? `${dest} (${code})` : `${orig} (${code})`;
     out.push({
-      route, name: r?.short_name || r?.long_name || route, color: '#' + (r?.color ?? 'FFC72C'), headsign: trip?.headsign ?? '', dir: a.direction_id,
-      minutes: t == null ? null : Math.max(0, Math.round((t - now) / 60e3)), t: t ?? null,
-      status: a.status ?? (r?.type === 2 || r?.type === 4 ? (live == null ? 'Scheduled' : late >= 3 ? `${late} min late` : 'On time') : ''),
-      vehicle: rel('vehicle'), basis: live != null ? 'estimated' : 'scheduled',
+      route: 'Irish Rail', color: '#00843d', headsign,
+      minutes: Number.isFinite(due) ? due : undefined,
+      t: Number.isFinite(due) ? now + due * 60e3 : undefined,
+      status: late > 0 ? `${late} min late` : status && status !== 'No Information' ? status : exp && exp !== '00:00' ? exp : undefined,
+      basis: status && status !== 'No Information' ? 'estimated' : 'scheduled',
     });
   }
-  return out.sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).slice(0, limit);
+  return out.sort((a, b) => (a.minutes ?? 999) - (b.minutes ?? 999)).slice(0, 10);
 }

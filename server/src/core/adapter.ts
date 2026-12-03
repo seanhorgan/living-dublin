@@ -79,27 +79,27 @@ export function ts(v: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** Epoch ms for a wall-clock time in America/New_York ("2026-11-30 19:05" / "2026-11-30T19:05:00"). */
-export function bostonTime(s: string): number | undefined {
+/** Epoch ms for a wall-clock time in Europe/Dublin ("2026-12-03 19:05" / "2026-12-03T19:05:00"). */
+export function localTime(s: string): number | undefined {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s.trim());
   if (!m) return undefined;
   const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0));
   let guess = utc;
-  for (let i = 0; i < 2; i++) guess = utc - bostonOffsetMs(guess);
+  for (let i = 0; i < 2; i++) guess = utc - localOffsetMs(guess);
   return guess;
 }
-const fmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+const fmt = new Intl.DateTimeFormat('en-IE', {
+  timeZone: 'Europe/Dublin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit',
 });
-export function bostonOffsetMs(t: number): number {
+export function localOffsetMs(t: number): number {
   const p: Record<string, string> = {};
   for (const { type, value } of fmt.formatToParts(new Date(t))) p[type] = value;
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
 }
-/** YYYY-MM-DD in Boston. */
-export function bostonDate(t = Date.now()): string {
-  return new Date(t + bostonOffsetMs(t)).toISOString().slice(0, 10);
+/** YYYY-MM-DD in Tralee / Ireland (Europe/Dublin). */
+export function localDate(t = Date.now()): string {
+  return new Date(t + localOffsetMs(t)).toISOString().slice(0, 10);
 }
 
 /** Strip tags/entities and collapse whitespace. */
@@ -117,8 +117,9 @@ export function plain(html: unknown, max = 400): string {
 export function redact(s: string): string {
   return s
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]')
-    .replace(/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '[phone]')
-    .replace(/\b(?:MA\s+)?(?:licen[cs]e\s+plate|plate|registration|reg\.?)\s*(?:#|no\.?|number|:)\s*:?\s*[A-Z0-9]{4,8}\b/gi, '[plate]');
+    .replace(/(?:\+?353[\s.-]?(?:\(0\)[\s.-]?)?|0)(?:8[356789]|6[1-9]|1|2[1-9]|4[1-9]|5[1-9]|7[14]|9[1-9])[\s.-]?\d{3,4}[\s.-]?\d{3,4}\b/g, '[phone]')
+    .replace(/\b\d{2,3}-[A-Z]{1,2}-\d{1,6}\b/g, '[plate]')
+    .replace(/\b(?:licen[cs]e\s+plate|plate|registration|reg\.?)\s*(?:#|no\.?|number|:)\s*:?\s*[A-Z0-9-]{4,12}\b/gi, '[plate]');
 }
 
 /** Minimal RFC-4180 CSV → objects. */
@@ -161,7 +162,7 @@ export function ical(text: string): { summary: string; description: string; loca
   const time = (key: string, v: string) => {
     const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/.exec(v); if (!m) return undefined;
     if (m[7]) return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-    return bostonTime(`${m[1]}-${m[2]}-${m[3]} ${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}`);
+    return localTime(`${m[1]}-${m[2]}-${m[3]} ${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}`);
   };
   for (const l of lines) {
     if (l === 'BEGIN:VEVENT') { cur = { summary: '', description: '', location: '', url: '', uid: '' }; continue; }

@@ -1,8 +1,8 @@
-# Living Boston on one small server.
+# Living Tralee on one small server or locally via Docker.
 #   docker compose up -d --build                     app only, on 127.0.0.1:8787
-#   docker compose --profile tunnel up -d --build    plus Cloudflare Tunnel (recommended: no open ports)
+#   docker compose --profile tunnel up -d --build    plus Cloudflare Tunnel
 #   docker compose --profile caddy up -d --build     plus Caddy with its own HTTPS certificate
-name: living-boston
+name: living-tralee
 
 x-logging: &logging
   driver: json-file
@@ -11,7 +11,7 @@ x-logging: &logging
 services:
   app:
     build: .
-    image: living-boston
+    image: living-tralee
     restart: unless-stopped
     init: true
     env_file:
@@ -27,7 +27,7 @@ services:
       - data:/app/data
       - ./web/public/city:/app/web/public/city:ro
     read_only: true
-    tmpfs: ["/tmp:size=32m"]
+    tmpfs: ["/tmp:size=64m"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g
@@ -41,7 +41,6 @@ services:
     restart: unless-stopped
     profiles: [tunnel]
     command: tunnel --no-autoupdate run
-    # kept apart from .env so the app container never sees it
     env_file:
       - path: .env.tunnel
         required: false

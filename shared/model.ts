@@ -65,7 +65,7 @@ export interface CityEvent {
   /** omitted when the event is area-wide */
   lat?: number;
   lon?: number;
-  /** human place, e.g. "Fenway Park" or "Dorchester" */
+  /** human place, e.g. "Austin Stack Park" or "Blennerville" */
   place?: string;
   /** published / reported time (epoch ms) */
   t: number;
@@ -167,8 +167,8 @@ export interface Delta {
   health?: SourceHealth[];
 }
 
-/** Greater Boston: everything we ingest is clipped to this unless it is sky or sea context. */
-export const BOUNDS = { south: 42.15, west: -71.34, north: 42.58, east: -70.74 } as const;
-export const CENTER = { lat: 42.3554, lon: -71.0605 } as const;
+/** Tralee & Mid/North Kerry: Tralee Bay, Fenit, Banna, Ballyheigue, Listowel, Castleisland, Kerry Airport, Killorglin, Killarney & Dingle. */
+export const BOUNDS = { south: 52.03, west: -10.30, north: 52.52, east: -9.35 } as const;
+export const CENTER = { lat: 52.2713, lon: -9.7016 } as const;
 export const inBounds = (lat: number, lon: number, pad = 0) =>
   lat >= BOUNDS.south - pad && lat <= BOUNDS.north + pad && lon >= BOUNDS.west - pad && lon <= BOUNDS.east + pad;

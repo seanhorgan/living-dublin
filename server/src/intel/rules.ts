@@ -1,71 +1,316 @@
-import type { CityEvent, Entity } from '../../../shared/model.ts';
-import { bostonDate, distM } from '../core/adapter.ts';
+import type { CityEvent } from '../../../shared/model.ts';
+import { distM, localDate } from '../core/adapter.ts';
 import type { Ctx, Rule } from './engine.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../core/load.ts';
 import { CENTER } from '../../../shared/model.ts';
 import { M_LAT, M_LON } from '../../../shared/geo.ts';
+import { EIKY } from '../adapters/air/_runways.ts';
 
-const T = (t: number) => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-const F = (c: number) => Math.round(c * 1.8 + 32), plural = (n: number, s: string, p = s + 's') => `${n} ${n === 1 ? s : p}`;
+const T = (t: number) => new Date(t).toLocaleTimeString('en-IE', { timeZone: 'Europe/Dublin', hour: '2-digit', minute: '2-digit', hour12: false });
+const KMH = (mps: number) => Math.round(mps * 3.6);
+const plural = (n: number, s: string, p = s + 's') => `${n} ${n === 1 ? s : p}`;
 const MIN = 60e3, H = 3600e3;
-const at = (e: CityEvent, c: Ctx) => { if (e.lat != null) return { lat: e.lat, lon: e.lon! }; const v = e.props.venue ? c.store.entities.get('venues:' + e.props.venue) : undefined; return v ? { lat: v.lat, lon: v.lon } : null; };
+const FENIT = { lat: 52.2707, lon: -9.8636 };
+
+const at = (e: CityEvent, c: Ctx) => {
+  if (e.lat != null) return { lat: e.lat, lon: e.lon! };
+  const v = e.props.venue ? c.store.entities.get('venues:' + e.props.venue) : undefined;
+  return v ? { lat: v.lat, lon: v.lon } : null;
+};
+
 let hoods: { n: string; r: [number, number][] }[] | null = null;
-/** Boston neighborhood containing a point, from the baked city's own boundaries. */
+/** Kerry local area / townland containing a point, from the baked city's own boundaries. */
 export function hoodOf(lat: number, lon: number): string | null {
-  if (!hoods) { try { hoods = JSON.parse(readFileSync(join(ROOT, 'web/public/city/meta.json'), 'utf8')).hoods; } catch { hoods = []; } }
+  if (!hoods) {
+    try { hoods = JSON.parse(readFileSync(join(ROOT, 'web/public/city/meta.json'), 'utf8')).hoods; } catch { hoods = []; }
+  }
   const x = (lon - CENTER.lon) * M_LON, n = (lat - CENTER.lat) * M_LAT;
-  for (const { n: name, r } of hoods!) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > n !== r[j][1] > n && x < ((r[j][0] - r[i][0]) * (n - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; if (c) return name; }
+  for (const { n: name, r } of hoods!) {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if (r[i][1] > n !== r[j][1] > n && x < ((r[j][0] - r[i][0]) * (n - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+    }
+    if (c) return name;
+  }
   return null;
 }
-export const isOn = (e: CityEvent, now: number) => e.props.state === 'live' || (!!e.start && now > e.start && now < (e.end && e.end > e.start ? e.end : e.start + 2.75 * H) && (!e.end || e.end - e.start < 14 * H));
-/** Densest ~600 m knot among located events. */
-function knot(list: CityEvent[], r = 600) { let best: CityEvent[] = []; for (const a of list) { if (a.lat == null) continue; const g = list.filter((b) => b.lat != null && distM(a.lat!, a.lon!, b.lat!, b.lon!) < r); if (g.length > best.length) best = g; } return best; }
-const mid = (l: { lat?: number; lon?: number }[]) => ({ lat: l.reduce((s, e) => s + e.lat!, 0) / l.length, lon: l.reduce((s, e) => s + e.lon!, 0) / l.length });
-const LINE: Record<string, string> = { Red: 'Red Line', Orange: 'Orange Line', Blue: 'Blue Line', 'Green-B': 'Green Line B', 'Green-C': 'Green Line C', 'Green-D': 'Green Line D', 'Green-E': 'Green Line E', Mattapan: 'Mattapan Line' };
-const ORDINARY = /^(A31|A32|A20N|A21N|A19N|B73|B38|B39|B3[79]M|E17|E19|E75|E90|E29|CRJ|BCS|C402|P212|DH8|AT[47]|B75|B76|A33|B77|B78|A35|C17|C20|PC12|SR2|P28|BE|C5|C6|C7|GL|CL|E5|E55|LJ|F2T|F9|FA|H25|G[1-9]|GA|EC|A109|A139|B06|B407|B429|S76|R44|PC24|HDJT|SF50|C25|C68|PA|DA|M20|TBM|AA5|C82|BD|E3)/;
+
+export const isOn = (e: CityEvent, now: number) =>
+  e.props.state === 'live'
+  || (!!e.start && now > e.start && now < (e.end && e.end > e.start ? e.end : e.start + 2.75 * H) && (!e.end || e.end - e.start < 14 * H));
+
+const ORDINARY = /^(A31|A32|A20N|A21N|A19N|B73|B38|B39|B3[79]M|E17|E19|E75|E90|E29|CRJ|BCS|DH8|AT[47]|B75|B76|A33|B77|B78|A35|C17|C20|PC12|SR2|P28|BE|C5|C6|C7|GL|CL|E5|E55|LJ|F2T|F9|FA|H25|G[1-9]|GA|EC|A109|A139|B06|B407|B429|S76|R44|PC24|HDJT|SF50|C25|C68|PA|DA|M20|TBM|AA5|C82|BD|E3)/;
 
 export const RULES: Rule[] = [
-  { id: 'event-transit', run(c) {
-    // Big crowd + busy nearby transit: two observed facts side by side, never a claim of cause.
-    for (const e of c.events('sports', 'concert')) {
-      const p = at(e, c), v = c.store.entities.get('venues:' + e.props.venue); const cap = Number(v?.props.capacity) || 0; if (!p || cap < 4000) continue; const on = isOn(e, c.now), soon = !!e.start && e.start - c.now > 0 && e.start - c.now < 90 * MIN, out = !!e.start && c.now - e.start > 2 * H && c.now - e.start < 3.6 * H; if (!on && !soon && !out) continue;
-      const near = c.store.entityIndex.near(p.lat, p.lon, 1100).map((x) => x.v).filter((x) => ['subway', 'lightrail', 'commuter', 'bus'].includes(x.kind)), full = near.filter((x) => /STANDING|FULL|CRUSHED/.test(String(x.props.occupancy)));
-      c.emit({ id: `crowd:${e.id}`, kind: 'sports', text: `${e.title} at ${e.place ?? v?.label}${on ? ' is under way' : soon ? ` starts at ${T(e.start!)}` : ''}.`, certainty: 'observed', ...p, weight: on ? 0.8 : 0.7, evidence: [e] });
-      if (near.length >= 5 && full.length >= 2) c.emit({ id: `crowdT:${e.id}`, kind: 'transit', text: `${plural(near.length, 'transit vehicle')} within 1.1 km of ${e.place ?? v?.label}, ${full.length} standing-room or full, while ${e.title} ${on ? 'is on' : soon ? 'is about to start' : 'lets out'}.`, certainty: 'correlation', ...p, weight: 0.85, evidence: [e, ...full] });
-    } } },
-  { id: 'closure-delay', run(c) {
-    const cl = c.events('road-closure', 'traffic').filter((e) => e.lat != null && (!e.start || e.start < c.now) && (!e.end || e.end > c.now)), segs = c.entities('roadsegment').filter((e) => typeof e.props.ratio === 'number' && (e.props.ratio as number) < 0.5), al = c.events('transit-alert').filter((e) => e.lat != null && /traffic|detour|construction|closure/i.test(e.title) && c.now - e.t < 4 * H);
-    for (const e of cl) { const s = segs.filter((x) => distM(x.lat, x.lon, e.lat!, e.lon!) < 900); if (s.length >= 2) c.emit({ id: `jam:${e.id}`, kind: 'traffic', text: `Slow traffic within 900 m of ${e.title.replace(/\.$/, '')}.`, certainty: 'correlation', lat: e.lat, lon: e.lon, weight: 0.75, evidence: [e, ...s] }); const a = al.filter((x) => distM(x.lat!, x.lon!, e.lat!, e.lon!) < 700)[0]; if (a) c.emit({ id: `det:${e.id}`, kind: 'traffic', text: `${a.title.replace(/\.$/, '')}; ${e.title.replace(/\.$/, '')} is in effect nearby.`, certainty: 'correlation', lat: e.lat, lon: e.lon, weight: 0.65, evidence: [e, a] }); }
-    const bus = c.events('transit-alert').filter((e) => /due to (heavy )?traffic/i.test(e.title) && c.now - e.t < 3 * H), b = c.baseline('trafficAlerts', bus.length); if (bus.length >= 4) c.emit({ id: 'bus-traffic', kind: 'transit', text: `Traffic is delaying ${plural(bus.length, 'bus route')}${b.n > 60 && bus.length > b.mean + 2 * b.sd ? ', more than usual' : ''}.`, certainty: 'observed', weight: 0.6, evidence: bus }); } },
-  { id: 'rail-trouble', run(c) {
-    for (const [r, name] of Object.entries(LINE)) { const a = c.events('transit-alert').filter((e) => e.severity >= 2 && new RegExp(name.replace(/ Line( .)?$/, ''), 'i').test(e.title) && (!e.start || e.start < c.now) && c.now - Math.max(e.t, e.start ?? 0) < 8 * H)[0], tr = c.entities('subway', 'lightrail').filter((e) => e.props.route === r && c.now - e.t < 3 * MIN); const b = c.baseline('trains:' + r, tr.length); if (a && b.n > 120 && tr.length < b.mean - 2 * b.sd && tr.length > 0) c.emit({ id: 'thin:' + r, kind: 'transit', text: `Only ${plural(tr.length, 'train')} reporting on the ${name}, against a recent norm of ${Math.round(b.mean)}, during: ${a.title.replace(/\.$/, '')}.`, certainty: 'correlation', lat: a.lat, lon: a.lon, weight: 0.85, evidence: [a] }); } } },
-  { id: 'storm', run(c) {
-    const w = c.env('weather'); if (!w) return; const alerts = c.events('weather-alert').filter((e) => e.source === 'nws-alerts' && (!e.end || e.end > c.now)), rough = (w.gustMps ?? 0) > 17 || (w.precipMmH ?? 0) > 5 || (w.snowMmH ?? 0) > 5 || w.wx === 'thunder'; const ferry = c.events('transit-alert').filter((e) => /ferry/i.test(e.title) && /cancel|suspend/i.test(e.title + (e.detail ?? '')) && c.now - e.t < 24 * H), out = c.events('power-outage').filter((e) => !e.end || e.end > c.now), tree = c.events('311').filter((e) => /tree/i.test(e.title) && /fall|down|emerg|hazard|limb/i.test(e.title) && c.now - e.t < 12 * H), flood = c.events('311').filter((e) => /flood|catch ?basin|sewer/i.test(e.title) && c.now - e.t < 12 * H);
-    const bits = [ferry.length && `${plural(ferry.length, 'ferry cancellation')}`, out.length && `${plural(out.length, 'power outage report')}`, tree.length >= 3 && `${plural(tree.length, 'fallen-tree report')}`, flood.length >= 3 && `${plural(flood.length, 'flooding or drain report')}`].filter(Boolean) as string[];
-    if ((rough || alerts.length) && bits.length >= 1) c.emit({ id: 'storm', kind: 'weather', text: `${alerts[0] ? alerts[0].title.replace(/\.$/, '') : w.text ?? 'Rough weather'} coincides with ${bits.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, certainty: 'correlation', weight: 0.95, evidence: [...alerts, ...ferry, ...out, ...tree.slice(0, 4), ...flood.slice(0, 3)] });
-    if ((w.gustMps ?? 0) > 13.4) { const tk = c.entities('aircraft').filter((a) => Number(a.alt) < 600 && a.props.onGround !== true && distM(a.lat, a.lon, 42.364, -71.005) < 18000), rw = c.env('runways'), rws = rw ? [...new Set([...(rw.arrivals ?? []), ...(rw.departures ?? [])])] : []; c.emit({ id: 'wind', kind: 'weather', text: `Gusts to ${Math.round(w.gustMps * 2.237)} mph${rws.length && tk.length ? `. Logan traffic is using runway${rws.length > 1 ? 's' : ''} ${rws.join(', ')}` : ''}.`, certainty: rws.length && tk.length ? 'correlation' : 'observed', lat: 42.3643, lon: -71.0052, weight: 0.6, evidence: tk.slice(0, 4), sources: ['weather-now'] }); }
-    if (w.tempC != null) { const n = c.env('normals'); if (n?.recordHighC != null && w.tempC >= n.recordHighC - 1) c.emit({ id: 'rec-hi', kind: 'weather', text: `${F(w.tempC)}° is within reach of the record high for today, ${F(n.recordHighC)}° in ${n.recordHighYear}.`, certainty: 'observed', weight: 0.85, sources: ['weather-now', 'climate-normals'] }); else if (n?.recordLowC != null && w.tempC <= n.recordLowC + 1) c.emit({ id: 'rec-lo', kind: 'weather', text: `${F(w.tempC)}° is within reach of the record low for today, ${F(n.recordLowC)}° in ${n.recordLowYear}.`, certainty: 'observed', weight: 0.85, sources: ['weather-now', 'climate-normals'] }); else if (n?.highC != null && w.tempC > n.highC + 5.5) c.emit({ id: 'warm', kind: 'weather', text: `${F(w.tempC)}°, ${Math.round((w.tempC - n.highC) * 1.8)}° above the normal high for ${new Date(c.now).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' })}.`, certainty: 'observed', weight: 0.5, lat: 42.3554, lon: -71.0655, sources: ['weather-now', 'climate-normals'] }); } } },
-  { id: 'tide', run(c) {
-    const t = c.env('tide'); if (!t?.levelM) return; const g = c.entities('gauge').find((e) => e.source === 'tide-boston'), p = { lat: 42.3539, lon: -71.0503 }, nx = (t.next ?? []).find((x: any) => x.t > c.now); if (t.floodStageM && t.levelM > t.floodStageM - 0.15) c.emit({ id: 'flood', kind: 'harbor', text: `Boston Harbor is ${t.levelM >= t.floodStageM ? 'above' : 'within half a foot of'} minor flood stage at ${(t.levelM / 0.3048).toFixed(1)} ft.`, certainty: 'observed', ...p, weight: 0.95, evidence: g ? [g] : [] }); else if (Math.abs(t.surgeM ?? 0) > 0.28) c.emit({ id: 'surge', kind: 'harbor', text: `The harbor is running ${Math.abs(t.surgeM / 0.3048).toFixed(1)} ft ${t.surgeM > 0 ? 'above' : 'below'} the predicted tide.`, certainty: 'observed', ...p, weight: 0.55, evidence: g ? [g] : [] });
-    if (nx && nx.t - c.now < 35 * MIN) c.emit({ id: 'turn:' + nx.t, kind: 'harbor', text: `${nx.type === 'H' ? 'High' : 'Low'} tide in the harbor at ${T(nx.t)}, ${(nx.m / 0.3048).toFixed(1)} ft.`, certainty: 'observed', ...p, weight: 0.45, evidence: g ? [g] : [], expires: nx.t + 5 * MIN }); } },
-  { id: 'aircraft', run(c) {
-    for (const a of c.entities('aircraft')) { const ty = String(a.props.type ?? ''), d = distM(a.lat, a.lon, 42.364, -71.005), vr = Number(a.props.vr ?? 0); if (!ty || d > 60000 || a.props.onGround === true || Number(a.alt) > 3000) continue; const big = /^(A38|B74|A34|MD11|A225|A124)/.test(ty), odd = !big && !ORDINARY.test(ty); if (!(big || odd) || vr > 1.5) continue; c.emit({ id: 'rare:' + a.id, kind: 'air', text: `${/^[AEIOU]/.test(String(a.props.typeName ?? ty)) ? 'An' : 'A'} ${a.props.typeName ?? ty}${a.props.airline ? ` of ${a.props.airline}` : ''}${a.props.from ? ` from ${a.props.from}` : ''} is low near Boston${vr < -1.5 && d < 40000 ? ', descending' : ''}.`, certainty: 'observed', lat: a.lat, lon: a.lon, weight: big ? 0.8 : 0.55, evidence: [a] }); }
-    const air = c.entities('aircraft').filter((a) => distM(a.lat, a.lon, 42.364, -71.005) < 60000), r = c.env('runways'); if (r?.arrivals?.length) c.emit({ id: 'rwy:' + r.arrivals.join('/') + '>' + (r.departures ?? []).join('/'), kind: 'air', text: `Logan is landing on runway ${r.arrivals.join(' and ')}${r.departures?.length ? ` and departing ${r.departures.join(' and ')}` : ''}, judging by tracks.`, certainty: 'inferred', lat: 42.3643, lon: -71.0052, weight: 0.42, evidence: air.slice(0, 3) }); const b = c.baseline('air', air.length); if (b.n > 240 && air.length > b.mean + 2.4 * b.sd && air.length > 25) c.emit({ id: 'airbusy', kind: 'air', text: `${air.length} aircraft within 60 km of Logan, busier than usual for the past hours.`, certainty: 'observed', lat: 42.3643, lon: -71.0052, weight: 0.5, evidence: air.slice(0, 3) }); } },
-  { id: 'vessels', run(c) {
-    for (const v of c.entities('vessel')) { const k = String(v.props.class ?? ''); if (!['cruise', 'container', 'tanker', 'cargo', 'research', 'passenger'].includes(k) || Number(v.props.length ?? 0) < 70) continue; const inner = v.lon < -70.98 && v.lat > 42.32 && v.lat < 42.40, key = 'inner:' + v.id; if (inner && (v.speed ?? 0) > 1) { const first = !c.seenBefore(key, 5 * H); if (first) c.emit({ id: key, kind: 'harbor', text: `${/^[aeiou]/.test(k) ? 'An' : 'A'} ${k} ship, ${v.label}, is in the inner harbor${v.props.length ? `, ${Math.round(Number(v.props.length))} m long` : ''}.`, certainty: 'observed', lat: v.lat, lon: v.lon, weight: k === 'cruise' ? 0.85 : 0.65, evidence: [v], expires: c.now + 2 * H }); } } } },
-  { id: 'clusters', run(c) {
-    const day = c.events('311').filter((e) => e.lat != null && c.now - e.t < 6 * H); const by = new Map<string, CityEvent[]>(); for (const e of day) { const k = e.title.split(/[,:]/)[0].trim(); by.set(k, [...(by.get(k) ?? []), e]); } const wx = c.env('weather');
-    for (const [k, l] of by) { if (l.length < 5 || /park(ing|ed)|litter|trash|bulk|general|needle/i.test(k)) continue; const g = knot(l); if (g.length >= 5) { const p = mid(g), rough = (wx?.gustMps ?? 0) > 15 || (wx?.precipMmH ?? 0) > 2; c.emit({ id: `k311:${k}`, kind: '311', text: `${g.length} “${k.toLowerCase()}” requests within 600 m${hoodOf(p.lat, p.lon) ? ` in ${hoodOf(p.lat, p.lon)}` : ''} over six hours.${rough && /tree|flood|water|drain|sewer|light/i.test(k) ? ' The weather may be the reason.' : ''}`, certainty: rough && /tree|flood|water|drain|sewer|light/i.test(k) ? 'inferred' : 'observed', ...p, weight: 0.5 + Math.min(0.3, g.length * 0.02), evidence: g }); } }
-    const el = c.events('elevator-outage').filter((e) => e.lat != null && (!e.start || e.start < c.now) && (!e.end || e.end > c.now)); const g = knot(el, 250); if (g.length >= 3) c.emit({ id: 'lift', kind: 'transit', text: `${g.length} elevators or escalators out of service at ${g[0].place ?? 'one station'}.`, certainty: 'observed', ...mid(g), weight: 0.55, evidence: g }); } },
-  { id: 'construction', run(c) {
-    const s = c.events('permit', 'development').filter((e) => e.lat != null && c.now - e.t < 4 * 86400e3 && (Number(e.props.value) > 2e6 || /under construction/i.test(String(e.props.status)))).sort((a, b) => Number(b.props.value ?? 0) - Number(a.props.value ?? 0))[0]; if (s) c.emit({ id: 'build:' + s.id, kind: 'development', text: `${s.title.replace(/\.$/, '')}.`, certainty: 'observed', lat: s.lat, lon: s.lon, t: s.t, weight: 0.45, evidence: [s] }); } },
-  { id: 'sky', run(c) {
-    for (const e of c.events('satellite-pass')) if (e.start && e.start - c.now < 25 * MIN && (e.end ?? e.start) > c.now && /ISS|space station/i.test(e.title) && !/unseen|not visible|daylight/i.test(e.title)) { const w = c.env('weather'), clear = (w?.cloud ?? 1) < 0.5; c.emit({ id: 'iss:' + e.id, kind: 'sky', text: `${e.title.replace(/\.$/, '')}${/\d:\d\d/.test(e.title) ? '' : ` at ${T(e.start)}`}. ${clear ? 'The sky is clear enough to see it' : 'Cloud may hide it'}.`, certainty: 'inferred', lat: 42.3554, lon: -71.0655, weight: 0.75, evidence: [e], sources: ['weather-now'] }); }
-    const a = c.env('aurora'); if (a?.kp >= 6) c.emit({ id: 'aurora', kind: 'sky', text: `Geomagnetic storm: Kp ${a.kp}. Aurora is possible low in the north if skies are dark and clear.`, certainty: 'inferred', weight: 0.9, sources: ['space-weather'] }); const q = c.events('earthquake').find((e) => c.now - e.t < 24 * H && /felt|New England|Massachusetts|New Hampshire|Maine/i.test(e.title + (e.place ?? ''))); if (q) c.emit({ id: 'quake:' + q.id, kind: 'earth', text: q.title, certainty: 'observed', lat: q.lat, lon: q.lon, t: q.t, weight: 0.7, evidence: [q] }); } },
-  { id: 'bikes', run(c) {
-    const b = c.entities('bikeshare'), n = b.reduce((s, e) => s + (Number(e.props.bikes) || 0), 0); if (b.length < 100) return; const empty = b.filter((e) => !(Number(e.props.bikes) > 0) && Number(e.props.capacity) > 6), s = c.baseline('bikesOut', n); void n; const zone = knot(empty as any, 700) as unknown as Entity[]; if (zone.length >= 6) c.emit({ id: 'bikes-empty', kind: 'streets', text: `${zone.length} Bluebikes docks are empty around ${zone[0].label.split(/ at | - | \//)[0]}.`, certainty: 'observed', ...mid(zone), weight: 0.4, evidence: zone }); if (s.n > 200 && n < s.mean - 3 * s.sd) c.emit({ id: 'bikes-out', kind: 'streets', text: `About ${Math.round((s.mean - n) / 10) * 10} more Bluebikes than usual are out on the streets.`, certainty: 'inferred', weight: 0.45, sources: ['bluebikes'], lat: 42.3554, lon: -71.0655 }); } },
-  { id: 'whales', run(c) { for (const e of c.events('wildlife')) if (/right whale/i.test(e.title) && c.now - e.t < 36 * H) { const sh = c.entities('vessel').filter((v) => e.lat != null && distM(v.lat, v.lon, e.lat!, e.lon!) < 15000 && Number(v.props.length) > 60); c.emit({ id: 'whale:' + e.id, kind: 'nature', text: sh.length ? `${e.title.replace(/\.$/, '')}; ${plural(sh.length, 'large ship')} within 15 km.` : e.title, certainty: sh.length ? 'correlation' : 'observed', lat: e.lat, lon: e.lon, t: e.t, weight: 0.65, evidence: [e, ...sh] }); } } },
-  { id: 'rhythm', run(c) { const d = bostonDate(c.now); const tr = c.entities('subway', 'lightrail', 'commuter', 'bus', 'silverline', 'ferry').filter((e) => c.now - e.t < 4 * MIN); if (tr.length > 300) { const full = tr.filter((e) => /STANDING|FULL|CRUSHED/.test(String(e.props.occupancy))).length; if (full >= 25) c.emit({ id: 'rush:' + d, kind: 'transit', text: `${tr.length} MBTA vehicles in service; ${full} report standing room only.`, certainty: 'observed', weight: 0.48, lat: 42.3523, lon: -71.0552, evidence: tr.slice(0, 2) }); } } },
+  {
+    id: 'event-crowd',
+    run(c) {
+      // Big match, concert, or theatre performance at Austin Stack Park, Fitzgerald Stadium, Gleneagle INEC, or Siamsa Tíre
+      for (const e of c.events('sports', 'concert', 'theater')) {
+        const p = at(e, c);
+        const v = e.props.venue ? c.store.entities.get('venues:' + e.props.venue) : undefined;
+        const cap = Number(v?.props.capacity) || 0;
+        if (!p || (cap < 1000 && e.kind !== 'sports')) continue;
+        const on = isOn(e, c.now);
+        const soon = !!e.start && e.start - c.now > 0 && e.start - c.now < 90 * MIN;
+        if (!on && !soon) continue;
+        c.emit({
+          id: `crowd:${e.id}`, kind: e.kind === 'sports' ? 'sports' : 'culture',
+          text: `${e.title} at ${e.place ?? v?.label}${on ? ' is under way' : ` starts at ${T(e.start!)}`}.`,
+          certainty: 'observed', ...p, weight: on ? 0.8 : 0.7, evidence: [e],
+        });
+      }
+    },
+  },
+  {
+    id: 'rail-activity',
+    run(c) {
+      const trains = c.entities('commuter').filter((e) => e.source === 'irishrail-trains' && c.now - e.t < 4 * MIN);
+      if (!trains.length) return;
+      const delayed = trains.filter((t) => /late/i.test(String(t.props.status ?? '')));
+      if (delayed.length) {
+        const first = delayed[0];
+        c.emit({
+          id: 'rail-delay:' + first.id, kind: 'transit',
+          text: `${first.label} is ${String(first.props.status).toLowerCase()}${first.props.stop ? ` approaching ${first.props.stop}` : ''}.`,
+          certainty: 'observed', lat: first.lat, lon: first.lon, weight: 0.72, evidence: delayed,
+        });
+      } else {
+        const nearTralee = trains.find((t) => distM(t.lat, t.lon, CENTER.lat, CENTER.lon) < 12000);
+        if (nearTralee) {
+          c.emit({
+            id: 'rail-tralee:' + localDate(c.now) + ':' + nearTralee.id, kind: 'transit',
+            text: `${nearTralee.label} is running near Tralee${nearTralee.props.to ? ` (${nearTralee.props.to})` : ''}.`,
+            certainty: 'observed', lat: nearTralee.lat, lon: nearTralee.lon, weight: 0.45, evidence: [nearTralee],
+          });
+        }
+      }
+    },
+  },
+  {
+    id: 'road-corridors',
+    run(c) {
+      const slow = c.entities('roadsegment').filter((e) => typeof e.props.ratio === 'number' && (e.props.ratio as number) < 0.65);
+      if (!slow.length) return;
+      const worst = slow.sort((a, b) => Number(a.props.ratio ?? 1) - Number(b.props.ratio ?? 1))[0];
+      c.emit({
+        id: 'road-slow:' + worst.id, kind: 'traffic',
+        text: `Slower traffic reported on ${worst.label}${worst.props.detail ? ` (${worst.props.detail})` : ''}.`,
+        certainty: 'observed', lat: worst.lat, lon: worst.lon, weight: 0.68, evidence: slow.slice(0, 4),
+      });
+    },
+  },
+  {
+    id: 'weather-kerry',
+    run(c) {
+      const w = c.env('weather');
+      if (!w) return;
+      const warnings = c.events('weather-alert').filter((e) => e.source === 'met-warnings' && (!e.end || e.end > c.now));
+      const rough = (w.gustMps ?? 0) > 16 || (w.precipMmH ?? 0) > 4 || w.wx === 'thunder';
+      const tide = c.env('tide');
+      const surge = Math.abs(tide?.surgeM ?? 0) > 0.35;
+      if (warnings.length) {
+        const w0 = warnings[0];
+        const bits: string[] = [];
+        if ((w.gustMps ?? 0) > 13) bits.push(`gusts to ${KMH(w.gustMps)} km/h`);
+        if ((w.precipMmH ?? 0) > 1) bits.push(`rain at ${Number(w.precipMmH).toFixed(1)} mm/h`);
+        if (surge && tide?.surgeM) bits.push(`Fenit tide ${tide.surgeM > 0 ? '+' : ''}${Number(tide.surgeM).toFixed(2)} m vs predicted`);
+        c.emit({
+          id: 'met-warn:' + w0.id, kind: 'weather',
+          text: `${w0.title.replace(/\.$/, '')}${bits.length ? `; currently ${bits.join(', ')}` : ''}.`,
+          certainty: bits.length ? 'correlation' : 'observed', lat: CENTER.lat, lon: CENTER.lon,
+          weight: w0.severity >= 3 ? 0.98 : w0.severity >= 2 ? 0.92 : 0.82,
+          evidence: warnings.slice(0, 3), sources: ['met-warnings', 'weather-now'],
+        });
+      }
+      if ((w.gustMps ?? 0) > 14) {
+        const tk = c.entities('aircraft').filter((a) => Number(a.alt) < 900 && a.props.onGround !== true && distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 25000);
+        const rw = c.env('runways');
+        const rws = rw ? [...new Set([...(rw.arrivals ?? []), ...(rw.departures ?? [])])] : [];
+        c.emit({
+          id: 'wind', kind: 'weather',
+          text: `Atlantic gusts to ${KMH(w.gustMps)} km/h around Tralee${rws.length && tk.length ? `. Kerry Airport traffic is using runway ${rws.join('/')}` : ''}.`,
+          certainty: rws.length && tk.length ? 'correlation' : 'observed',
+          lat: EIKY.lat, lon: EIKY.lon, weight: rough ? 0.72 : 0.58,
+          evidence: tk.slice(0, 3), sources: ['weather-now'],
+        });
+      }
+      if (w.tempC != null) {
+        const n = c.env('normals');
+        if (n?.highC != null && w.tempC > n.highC + 4.5) {
+          c.emit({
+            id: 'warm', kind: 'weather',
+            text: `${Math.round(w.tempC)}°C in Tralee, ${(w.tempC - n.highC).toFixed(1)}°C above the Kerry seasonal average high.`,
+            certainty: 'observed', weight: 0.52, lat: CENTER.lat, lon: CENTER.lon,
+            sources: ['weather-now', 'climate-normals'],
+          });
+        } else if (n?.lowC != null && w.tempC < n.lowC - 4.5) {
+          c.emit({
+            id: 'cold', kind: 'weather',
+            text: `${Math.round(w.tempC)}°C in Tralee, ${(n.lowC - w.tempC).toFixed(1)}°C colder than the Kerry seasonal average low.`,
+            certainty: 'observed', weight: 0.52, lat: CENTER.lat, lon: CENTER.lon,
+            sources: ['weather-now', 'climate-normals'],
+          });
+        }
+      }
+    },
+  },
+  {
+    id: 'tide-and-rivers',
+    run(c) {
+      const t = c.env('tide');
+      const g = c.entities('gauge').find((e) => e.id === 'tide-fenit:fenit');
+      if (t?.levelM != null) {
+        const nx = (t.next ?? []).find((x: any) => x.t > c.now);
+        if (t.floodStageM && t.levelM > t.floodStageM - 0.25) {
+          c.emit({
+            id: 'fenit-flood', kind: 'harbor',
+            text: `Tralee Bay at Fenit Pier is ${t.levelM >= t.floodStageM ? 'above' : 'nearing'} coastal high-water stage at ${Number(t.levelM).toFixed(2)} m LAT.`,
+            certainty: 'observed', ...FENIT, weight: 0.94, evidence: g ? [g] : [], sources: ['tide-fenit'],
+          });
+        } else if (Math.abs(t.surgeM ?? 0) > 0.3) {
+          c.emit({
+            id: 'fenit-surge', kind: 'harbor',
+            text: `Fenit Pier is running ${Math.abs(Number(t.surgeM)).toFixed(2)} m ${t.surgeM > 0 ? 'above' : 'below'} the predicted Atlantic tide.`,
+            certainty: 'observed', ...FENIT, weight: 0.62, evidence: g ? [g] : [], sources: ['tide-fenit'],
+          });
+        }
+        if (nx && nx.t - c.now < 40 * MIN) {
+          c.emit({
+            id: 'turn:' + nx.t, kind: 'harbor',
+            text: `${nx.type === 'H' ? 'High' : 'Low'} tide at Fenit Pier at ${T(nx.t)} (${Number(nx.m).toFixed(2)} m LAT).`,
+            certainty: 'observed', ...FENIT, weight: 0.48, evidence: g ? [g] : [], sources: ['tide-fenit'], expires: nx.t + 5 * MIN,
+          });
+        }
+      }
+      // Track OPW Kerry river gauges for sharp rises vs rolling baseline
+      const rivers = c.env('rivers');
+      if (Array.isArray(rivers?.gauges)) {
+        for (const rg of rivers.gauges) {
+          if (typeof rg.stageM !== 'number') continue;
+          const b = c.baseline('river:' + rg.id, rg.stageM);
+          if (b.n > 60 && rg.stageM > b.mean + Math.max(0.35, 3 * b.sd)) {
+            const ent = c.store.entities.get('opw-water:' + rg.id);
+            c.emit({
+              id: 'river-rise:' + rg.id, kind: 'harbor',
+              text: `${rg.name} river gauge is elevated at ${rg.stageM.toFixed(2)} m (${(rg.stageM - b.mean).toFixed(2)} m above recent average).`,
+              certainty: 'observed', lat: rg.lat, lon: rg.lon, weight: 0.74,
+              evidence: ent ? [ent] : [], sources: ['opw-water'],
+            });
+          }
+        }
+      }
+    },
+  },
+  {
+    id: 'aircraft-kerry',
+    run(c) {
+      for (const a of c.entities('aircraft')) {
+        const ty = String(a.props.type ?? ''), d = distM(a.lat, a.lon, EIKY.lat, EIKY.lon), vr = Number(a.props.vr ?? 0);
+        if (!ty || d > 55000 || a.props.onGround === true || Number(a.alt) > 3500) continue;
+        const big = /^(A38|B74|A34|MD11|A225|A124|C17|A400)/.test(ty);
+        const odd = !big && !ORDINARY.test(ty);
+        if (!(big || odd) || vr > 1.5) continue;
+        c.emit({
+          id: 'rare:' + a.id, kind: 'air',
+          text: `${/^[AEIOU]/.test(String(a.props.typeName ?? ty)) ? 'An' : 'A'} ${a.props.typeName ?? ty}${a.props.airline ? ` (${a.props.airline})` : ''} is low over Kerry${vr < -1.5 && d < 30000 ? ', descending toward Farranfore' : ''}.`,
+          certainty: 'observed', lat: a.lat, lon: a.lon, weight: big ? 0.8 : 0.58, evidence: [a],
+        });
+      }
+      const air = c.entities('aircraft').filter((a) => distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 55000);
+      const r = c.env('runways');
+      if (r?.arrivals?.length || r?.departures?.length) {
+        const parts = [
+          r.arrivals?.length ? `landing on runway ${r.arrivals.join('/')}` : '',
+          r.departures?.length ? `departing ${r.departures.join('/')}` : '',
+        ].filter(Boolean);
+        c.emit({
+          id: 'rwy:' + (r.arrivals ?? []).join('/') + '>' + (r.departures ?? []).join('/'), kind: 'air',
+          text: `Kerry Airport (EIKY) is ${parts.join(' and ')}, based on live ADS-B tracks.`,
+          certainty: 'inferred', lat: EIKY.lat, lon: EIKY.lon, weight: 0.44, evidence: air.slice(0, 3),
+        });
+      }
+    },
+  },
+  {
+    id: 'vessels-kerry',
+    run(c) {
+      for (const v of c.entities('vessel')) {
+        const k = String(v.props.class ?? '');
+        const len = Number(v.props.length ?? 0);
+        const inTraleeBay = v.lat > 52.23 && v.lat < 52.34 && v.lon > -10.02 && v.lon < -9.71;
+        const inDingle = v.lat > 52.10 && v.lat < 52.16 && v.lon > -10.32 && v.lon < -10.22;
+        if (!(inTraleeBay || inDingle) || (v.speed ?? 0) < 0.8) continue;
+        if (len < 20 && !['cargo', 'tanker', 'cruise', 'passenger', 'research', 'fishing'].includes(k)) continue;
+        const key = 'bay:' + v.id;
+        if (!c.seenBefore(key, 4 * H)) {
+          c.emit({
+            id: key, kind: 'harbor',
+            text: `${v.label}${k ? ` (${k})` : ''} is moving in ${inTraleeBay ? 'Tralee Bay near Fenit' : 'Dingle Harbour'}${len >= 15 ? `, ${Math.round(len)} m long` : ''}.`,
+            certainty: 'observed', lat: v.lat, lon: v.lon, weight: len >= 60 ? 0.78 : 0.56,
+            evidence: [v], expires: c.now + 2 * H,
+          });
+        }
+      }
+    },
+  },
+  {
+    id: 'planning-kerry',
+    run(c) {
+      const s = c.events('development', 'permit')
+        .filter((e) => e.lat != null && c.now - e.t < 7 * 86400e3)
+        .sort((a, b) => b.severity - a.severity || b.t - a.t)[0];
+      if (s) {
+        const hood = hoodOf(s.lat!, s.lon!);
+        c.emit({
+          id: 'plan:' + s.id, kind: 'development',
+          text: `${s.title.replace(/\.$/, '')}${hood && !s.title.toLowerCase().includes(hood.toLowerCase()) ? ` (${hood})` : ''}.`,
+          certainty: 'observed', lat: s.lat, lon: s.lon, t: s.t, weight: 0.44, evidence: [s],
+        });
+      }
+    },
+  },
+  {
+    id: 'sky-kerry',
+    run(c) {
+      for (const e of c.events('satellite-pass')) {
+        if (e.start && e.start - c.now < 30 * MIN && (e.end ?? e.start) > c.now && /ISS|space station/i.test(e.title) && !/unseen|not visible|daylight/i.test(e.title)) {
+          const w = c.env('weather'), clear = (w?.cloud ?? 1) < 0.5;
+          c.emit({
+            id: 'iss:' + e.id, kind: 'sky',
+            text: `${e.title.replace(/\.$/, '')}${/\d:\d\d/.test(e.title) ? '' : ` at ${T(e.start)}`}. ${clear ? 'Clear breaks over Kerry should let you spot it' : 'Atlantic cloud may hide it'}.`,
+            certainty: 'inferred', lat: CENTER.lat, lon: CENTER.lon, weight: 0.75, evidence: [e], sources: ['weather-now'],
+          });
+        }
+      }
+      // At 52.3°N (Kerry Dark Sky Reserve / Banna / Kerry Head), Kp >= 5.5 already brings aurora over the northern horizon!
+      const a = c.env('aurora');
+      if (a?.kp >= 5.5) {
+        const w = c.env('weather'), clear = (w?.cloud ?? 1) < 0.45;
+        c.emit({
+          id: 'aurora', kind: 'sky',
+          text: `Geomagnetic storm (Kp ${a.kp}). Aurora is possible north over Banna Strand and Kerry Head${clear ? ' with clear skies' : ' if cloud breaks'}.`,
+          certainty: 'inferred', lat: 52.3878, lon: -9.8355, weight: 0.9, sources: ['space-weather', 'weather-now'],
+        });
+      }
+      const q = c.events('earthquake').find((e) => c.now - e.t < 48 * H && /ireland|kerry|munster|irish sea|celtic sea|atlantic/i.test(e.title + ' ' + (e.place ?? '')));
+      if (q) c.emit({ id: 'quake:' + q.id, kind: 'earth', text: q.title, certainty: 'observed', lat: q.lat, lon: q.lon, t: q.t, weight: 0.74, evidence: [q] });
+    },
+  },
+  {
+    id: 'marine-wildlife',
+    run(c) {
+      for (const e of c.events('wildlife')) {
+        if (/whale|dolphin|basking shark|seal|otter|white-tailed|eagle|puffin|chough|curlew/i.test(e.title) && c.now - e.t < 48 * H) {
+          c.emit({
+            id: 'wild:' + e.id, kind: 'nature',
+            text: e.title.replace(/\.$/, '') + '.',
+            certainty: 'observed', lat: e.lat, lon: e.lon, t: e.t, weight: 0.56, evidence: [e],
+          });
+        }
+      }
+    },
+  },
 ];

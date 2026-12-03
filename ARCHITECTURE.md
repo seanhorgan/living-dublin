@@ -1,90 +1,47 @@
 # Architecture
 
 ```
- public sources ──► adapters ──► store ──► SSE (1 Hz deltas) ──► browser
-                       │           ├──► intelligence rules ──► observations
-                       │           └──► SQLite: frames, events, env, health
- OSM · I3S · LiDAR ──► bake ──► 206 MB of compressed tiles ──► browser
+ Kerry & Irish open feeds ─┐
+ Google Maps Platform (opt)├─► adapters ─► store ─► SSE (1 Hz deltas) ─► browser
+                           │               ├─► rules + Gemini intel ─► observations & /api/ask
+                           │               └─► SQLite: frames, events, env, health
+ OSM · Overture · Terrarium · TFI GTFS ─► bake ─► ~67 MB compressed tiles ─► browser / GCS
 ```
 
 ## Choices
 
 | Question | Choice | Why |
 |---|---|---|
-| Renderer | Three.js, WebGL 2, hand-written shaders | The look is the product. MapLibre and deck.gl assume a map; we wanted one lighting model over everything. WebGPU would narrow reach for no visible gain here. |
-| City data | Baked binary tiles, not vector tiles | Official building meshes, LiDAR heights and draped roads need offline work. PMTiles would still need a tessellator in the client. |
-| Transport | Server-Sent Events | One-way, proxies well, reconnects simply. |
-| Server | Plain Node HTTP, `better-sqlite3`, `ws` | Three runtime dependencies besides Three.js and tsx. |
-| UI | No framework | About 400 lines of DOM. Every feed string goes through `textContent`. |
+| Renderer | Three.js, WebGL 2, custom shaders | One unified atmospheric lighting model over Kerry terrain, buildings, water, trees, and live vehicles. |
+| Geography | Baked binary tiles (`web/public/city`) | Combines Overture Maps buildings, OSM footprints/roads/landuse, AWS Terrarium z13 DEM, and TFI GTFS transit shapes offline into compact gzipped tiles (~67 MB total) decoded in a Web Worker. |
+| Transport | Server-Sent Events (`/api/stream`) | One-way compressed deltas at 1 Hz; works cleanly over Cloud Run with `--session-affinity`. |
+| Server | Node HTTP, `better-sqlite3`, `ws`, `@google/genai` | Minimal runtime footprint; each data source is an isolated adapter auto-discovered from `server/src/adapters/`. |
+| AI Intelligence | Google Gemini (`@google/genai`) | Powers periodic cross-source briefings (`GeminiIntel`) and interactive `/api/ask` Q&A grounded in live `Store` state + optional Google Search grounding, supporting both `GEMINI_API_KEY` and Vertex AI ADC. |
+| UI | Zero-framework DOM (`web/src/ui/dom.ts`) | All text goes through `textContent`, keeping feed and LLM strings safe from HTML injection. |
 
-## Bake (`tools/bake`, Python)
+## Local coordinate frame
 
-1. `osm_extract` reads the OSM extract. `i3s_split` decodes Boston's official scene layer, welds, drops bottoms and duplicates.
-2. `rasters` and `fill_dtm` mosaic LiDAR height-above-ground (2 m) and ground (10 m), filling gaps with Terrarium.
-3. `bake` emits tiles, 18 processes, 5 minutes:
-   - `g` ground 1 km: land cut to the true coast and terrain grid, land use, sidewalks, roads, rail; bridges follow LiDAR deck heights
-   - `b` buildings, full meshes with names; `m` simplified; `l` 4 km far; `f` 4 km far ground; `t` trees (LiDAR canopy maxima) and street lamps
-4. `shore` (distance to land) and `shapes` (rail and bus lines with tunnels and viaducts).
-5. `codec` rewrites every section as per-component deltas, zigzag and byte planes before gzip. That cuts the city by more than half,
-   losslessly, and decodes in a worker in about 0.2 ms a tile.
+Metres east and south of Tralee Town Centre (`52.2713 N, 9.7016 W`), `y` up (`shared/geo.ts` mirrors `tools/bake/geo.py`).
+Region bounds: `52.03 N .. 52.52 N`, `-10.30 W .. -9.35 W` (~54 x 64 km covering Tralee, Fenit, Banna, Ballyheigue, Listowel, Castleisland, Kerry Airport, Killorglin, Killarney, Slieve Mish Mountains, Castlegregory, and Dingle).
 
-Local frame: metres east and south of 42.3554 N, 71.0605 W, y up (`shared/geo.ts` mirrors `tools/bake/geo.py`).
-Vertices are `SNORM16×4` + `UNORM8×4`, 12 bytes. Normalized formats matter: non-normalized ones are converted on the CPU by D3D and
-Metal drivers and cost a factor of ten. Normals come from screen-space derivatives.
+## Bake pipeline (`tools/bake`, Python)
 
-## Renderer (`web/src/engine`)
-
-- **tiles**: distance-based LOD. Far 4 km tiles stay until near tiles have loaded; a per-tile 16-bit mask discards covered cells
-  (integer bit tests, since floating-point powers of two are not exact on every GPU). All far terrain and skyline is fetched in the background after the first
-  view, so no flight outruns the ground. Mid and far building tiles carry the real, vertex-clustered form of every tower, so the
-  skyline never collapses to boxes. LRU eviction under a byte budget.
-- **ground**: one shader for all surfaces. Overlays use painter's order with no depth writes. Lane markings, a hierarchy of street
-  light (arterials bright, side streets dim, park paths dark) and representative cars are procedural.
-- **buildings**: facades, windows and occupancy by hour are procedural; the form is measured. Beyond window range a facade still
-  shows its floors as bands, lit floor by floor at night. Named landmarks from the City's model get their known material
-  (the gilded State House dome, the Hancock's mirror glass, white steeples, the CITGO sign).
-- **water**: drawn after the land, so hidden water costs nothing. The city is rendered a second time, mirrored about the waterline
-  at half resolution on alternate frames, and the water reflects it: once as a wave-broken mirror, and again as long columns that
-  only true light sources throw toward the viewer. No shader features that depend on `flat` interpolation: Direct3D emulates them
-  with geometry shaders.
-- **sky**: solar and lunar ephemeris drive light; observed cloud, visibility, precipitation, snow depth, wind and tide bend it.
-  City lights come up through sunset.
-- **post**: HDR scene → AO → bloom → grade (AgX) at an internal resolution, then a contrast-adaptive sharpening pass resamples to
-  the display's full resolution. The canvas always matches the display; a pixel budget per tier decides the internal size.
-- **device**: four tiers set reach, density and the pixel budget. The frame loop sheds internal resolution in small steps before
-  it ever drops a tier, and climbs back after a calm spell. Software rendering, missing WebGL 2 and repeated context loss get a film.
-- The shadow map is fixed in the world and redrawn only when the view, the sun or the loaded city changes.
-
-## Live client (`web/src/live`)
-
-- **fleet**: each fix is projected onto its route; the displayed position chases the latest fix over one reporting interval, so motion is
-  smooth and lags by about that much. Aircraft and vessels dead-reckon from reported velocity for at most 25 s.
-  Nothing is extrapolated along a route beyond the last report. Underground trains are drawn translucent.
-- **world**: glyphs with zoom thresholds and screen-space de-collision; venue light when an event is on.
-- **Exaggeration:** models grow as you zoom out so they stay legible. Aircraft altitude is compressed above 250 m.
+1. `fetch_overture.py`: clips Overture Maps buildings and ocean/bay water polygons directly via DuckDB spatial/httpfs to the Kerry bounding box.
+2. `osm_extract.py`: streams the Geofabrik Ireland & Northern Ireland OSM PBF with `pyosmium`, extracting roads, rail, land use, rivers/lakes, piers, trees, street lamps, named places, POIs, runways, and OSM building heights/levels.
+3. `fill_dtm.py`: fetches AWS Terrarium z13 elevation tiles across Kerry (-100 m bathymetry floor to 922 m mountain summits) and resamples to a 10 m terrain grid.
+4. `bake.py`: builds 1 km near tiles (`g`, `b`, `m`, `t`) and 4 km far tiles (`f`, `l`) across Kerry with architectural styling for Irish slate/terracotta roofs, stone churches, Blennerville Windmill, and Fenit Lighthouse, plus woodland canopy scatter for Tralee Town Park, Ballyseedy Woods, and Killarney National Park.
+5. `shore.py`: computes the shoreline distance raster for Tralee Bay, Brandon Bay, Dingle Bay, Castlemaine Harbour, Shannon Estuary, and Lough Leane.
+6. `shapes.py`: extracts Kerry rail and bus corridor geometries from Transport for Ireland (TFI) static GTFS zips (Irish Rail, Bus Éireann, Local Link).
+7. `codec.py`: delta/zigzag/byte-plane encodes and gzips all tiles for fast Web Worker decoding.
 
 ## Server (`server/src`)
 
-- **Adapter** = `{ id, intervalMs, poll | stream }`, discovered from the file system. It gets a context, never the store.
-- **Runner** schedules with jitter, backs off exponentially from at most a minute, honours `Retry-After`, uses conditional requests,
-  tracks latency and newest observation, and marks quiet sources stale. A failing adapter cannot affect another.
-- Sources slower than five minutes keep their last good result in SQLite, so a restart neither blanks the city nor re-polls everyone.
-- **Streams**: each delta is deflated once with a full flush and the same bytes go to every viewer, so cost barely grows with the audience.
-- **Guard**: per-visitor token buckets (IPv6 by /64), stream caps, a small gate around history and image work, body caches, header and
-  request timeouts. History is served in aligned five-minute blocks that a CDN can cache. A watchdog thread restarts a stalled process.
-- **Store** holds the normalized entity, event, env and observation maps, a grid spatial index, and coalesced per-field patches.
-- **History**: a gzipped frame of every moving thing each 15 s (about 100 MB a day), events, env, observations. Limits in `.env`.
-- **Intelligence** (`intel/rules.ts`): rules run every 20 s and emit short sentences marked *observed*, *correlation* or *inferred*, with
-  evidence ids. Baselines are running means kept in SQLite. No LLM is involved.
-- **On demand**: departures for one station and camera or radar images are fetched through a shared cache. The image relay serves only
-  URLs that live data currently references.
+- **Adapters** (`adapters/<domain>/*.ts`): `{ id, intervalMs, poll | stream }`, auto-loaded by `core/load.ts`. Optional Google Maps Platform adapters (`routes`, `air-quality`, `weather`, `places`) obey strict no-SQLite-caching and minimal `X-Goog-FieldMask` compliance rules.
+- **Store & Streams**: normalized entity, event, env, and observation maps with spatial grid index and shared per-tick deflated SSE broadcast.
+- **Deterministic Rules** (`intel/rules.ts`): run every 20 s to correlate Met Éireann warnings, Fenit Pier tide turns/surges, OPW Kerry river rises, Kerry Airport runway `08/26` activity, Tralee Bay vessels, Irish Rail delays, planning, and Kerry aurora (`Kp >= 5.5`).
+- **Gemini Intelligence** (`intel/gemini.ts`): builds a compact factual telemetry snapshot from `Store` for both periodic briefings and `POST /api/ask`, never fabricating readings when feeds are quiet.
+- **History**: SQLite rolling frames (15 s intervals), events, env snapshots, and observations.
 
 ## What is not observed
 
-Cars on streets (labeled simulated), window lights, street-lamp pools outside Boston, tree species, roof pitch of small houses outside
-Boston, and lane counts where OSM has none. These are representative and never presented as data.
-
-## Failure behaviour
-
-Provider down: last good data stays, marked stale, then expires. Server down: the city keeps rendering, the status line says so, and the client reconnects
-with backoff to a fresh snapshot. Slow client: dropped and resynchronized. SQLite unavailable: live view continues without history.
+Ambient road cars (labeled simulated), lit residential windows, procedural street lamps where OSM lacks `highway=street_lamp`, representative woodland scatter, and untagged residential roof pitches.

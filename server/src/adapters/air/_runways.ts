@@ -1,15 +1,10 @@
 import { bearing, distM } from '../../core/adapter.ts';
 
-/** Runway ends at BOS (OurAirports, public domain): ident, threshold lat, lon. Pairs are opposite ends. */
+/** Active runway ends at Kerry Airport, Farranfore (EIKY, OurAirports public domain): ident, threshold lat, lon. */
 const PAIRS: [string, number, number, string, number, number][] = [
-  ['4L', 42.357997, -71.014344, '22R', 42.378322, -71.004511],
-  ['4R', 42.351064, -71.011801, '22L', 42.376923, -70.999288],
-  ['9', 42.35580063, -71.01290131, '27', 42.36019897, -70.98770142],
-  ['14', 42.35660171, -71.0233002, '32', 42.34859848, -71.0082016],
-  ['15L', 42.373195, -71.008612, '33R', 42.368216, -71.001945],
-  ['15R', 42.3742981, -71.01789856, '33L', 42.3545990, -70.9916000],
+  ['08', 52.1780014, -9.5376301, '26', 52.1837997, -9.5099401],
 ];
-export const BOS = { lat: 42.3643, lon: -71.0052 };
+export const EIKY = { lat: 52.1809, lon: -9.5238 };
 export interface RunwayEnd { id: string; lat: number; lon: number; hdg: number; len: number }
 export const RUNWAYS: RunwayEnd[] = PAIRS.flatMap(([a, alat, alon, b, blat, blon]) => {
   const len = distM(alat, alon, blat, blon);
@@ -17,28 +12,25 @@ export const RUNWAYS: RunwayEnd[] = PAIRS.flatMap(([a, alat, alon, b, blat, blon
 });
 
 export interface Fix { lat: number; lon: number; alt: number; track: number; gs: number; vr: number }
-/** Which runway, if any, this low fix is flying an approach to or climbing out from. */
+/** Which runway at Kerry Airport, if any, this low fix is approaching or departing. */
 export function classify(f: Fix): { op: 'arr' | 'dep'; rwy: string } | undefined {
-  if (f.alt > 1100 || f.gs < 45) return;
+  if (f.alt > 1200 || f.gs < 40) return;
   let best: { op: 'arr' | 'dep'; rwy: string; score: number } | undefined;
   for (const r of RUNWAYS) {
     const turn = Math.abs(((f.track - r.hdg + 540) % 360) - 180);
-    if (turn > 12) continue;
+    if (turn > 14) continue;
     const d = distM(r.lat, r.lon, f.lat, f.lon), brg = bearing(r.lat, r.lon, f.lat, f.lon) - r.hdg, k = Math.PI / 180;
-    const along = d * Math.cos(brg * k), cross = Math.abs(d * Math.sin(brg * k)); // along: metres past the threshold
-    // final approach: before the threshold, descending or very low, near a 3 degree path
-    if (along < 300 && along > -16000 && f.vr < 1 && f.alt < -along * 0.075 + 160 && cross < 180 + -along * 0.02) {
+    const along = d * Math.cos(brg * k), cross = Math.abs(d * Math.sin(brg * k));
+    if (along < 300 && along > -16000 && f.vr < 1 && f.alt < -along * 0.08 + 200 && cross < 200 + -along * 0.025) {
       const s = cross + turn * 25; if (!best || s < best.score) best = { op: 'arr', rwy: r.id, score: s };
-    }
-    // initial climb: past most of the runway, climbing
-    else if (along > r.len * 0.35 && along < r.len + 4500 && f.vr > 2.5 && cross < 200 + Math.max(0, along - r.len) * 0.12) {
+    } else if (along > r.len * 0.35 && along < r.len + 4500 && f.vr > 2.2 && cross < 220 + Math.max(0, along - r.len) * 0.12) {
       const s = cross + turn * 25; if (!best || s < best.score) best = { op: 'dep', rwy: r.id, score: s };
     }
   }
   return best && { op: best.op, rwy: best.rwy };
 }
 
-/** Rolling record of who used which runway; a movement counts once two fixes agree. */
+/** Rolling record of runway use at EIKY; counts once two fixes agree. */
 export class RunwayLog {
   private seen = new Map<string, { t: number; n: number; op: 'arr' | 'dep'; rwy: string }>();
   add(hex: string, op: 'arr' | 'dep', rwy: string, t: number) {
@@ -46,7 +38,7 @@ export class RunwayLog {
     if (!p) this.seen.set(k, { t, n: 1, op, rwy });
     else if (t > p.t) { p.t = t; p.n++; }
   }
-  summary(now = Date.now(), windowMs = 45 * 60e3) {
+  summary(now = Date.now(), windowMs = 90 * 60e3) {
     const arr: Record<string, number> = {}, dep: Record<string, number> = {}; let last = 0;
     for (const [k, s] of this.seen) {
       if (now - s.t > windowMs) { this.seen.delete(k); continue; }

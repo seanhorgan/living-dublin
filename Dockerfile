@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# Application only. The baked city (about 200 MB) is mounted at /app/web/public/city so it survives rebuilds.
+# Living Tralee container image (runs locally via Docker Compose or on Google Cloud Run).
+# Baked 3D tiles (~67 MB) are mounted at /app/web/public/city (e.g. via Cloud Run GCS volume mount or bind mount).
 FROM node:22-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -15,16 +16,16 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=data NODE_OPTIONS=--max-old-space-size=640
+ENV NODE_ENV=production PORT=8787 DATA_DIR=/tmp/living-tralee-data NODE_OPTIONS=--max-old-space-size=640
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node server server
 COPY --chown=node:node shared shared
 COPY --chown=node:node registry registry
-RUN mkdir -p data web/public/city && chown -R node:node data web
+RUN mkdir -p data /tmp/living-tralee-data web/public/city && chown -R node:node data /tmp/living-tralee-data web
 USER node
 EXPOSE 8787
 STOPSIGNAL SIGTERM
-HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>r.ok?r.json():process.exit(1)).then(h=>process.exit(h.ok?0:1),()=>process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 CMD ["node", "-e", "const p=process.env.PORT||8787;fetch('http://127.0.0.1:'+p+'/api/health').then(r=>r.ok?r.json():process.exit(1)).then(h=>process.exit(h.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "--import", "tsx", "server/src/main.ts"]

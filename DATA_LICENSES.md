@@ -1,47 +1,34 @@
 # Data licenses and attribution
 
-The MIT license covers the code in this repository. It does not cover data. Every source keeps its own terms; the full record for each
-is in `registry/*.json` and summarized in [DATA_SOURCES.md](DATA_SOURCES.md).
+The MIT license covers the code in this repository. It does not cover third-party datasets. Every source retains its own terms; full details live in `registry/*.json` and [DATA_SOURCES.md](DATA_SOURCES.md).
 
-## The baked city
+## Baked 3D Tralee & County Kerry tiles
 
-The downloadable city tiles combine several datasets. Because they include OpenStreetMap and Overture data, **the tile package is
-offered under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)**. Keep this attribution with it:
+Because the baked tile package combines OpenStreetMap and Overture Maps datasets, **the tile package is offered under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)**. Keep this attribution with it:
 
-- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL): streets, rail, land use, inland water, places
-- [Overture Maps Foundation](https://overturemaps.org/) (ODbL): building footprints outside Boston, coastline
-- City of Boston Planning Department (PDDL): 3D building and bridge models, neighborhood boundaries, street lights
-- City of Cambridge GIS: building heights
-- USGS 3D Elevation Program (public domain): terrain, building heights and tree positions from LiDAR
-- Terrain Tiles (Mapzen, AWS Open Data): terrain in the outer suburbs
-- MBTA and MassDOT: route shapes, used under the MassDOT developers license
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL): streets, rail, land use, rivers, lakes, places, building heights (via Geofabrik Ireland & NI extract)
+- [Overture Maps Foundation](https://overturemaps.org/) (ODbL): building footprints and Atlantic coastline polygons
+- Terrain Tiles (Mapzen / AWS Open Data): z13 Terrarium elevation tiles across County Kerry
+- Transport for Ireland / National Transport Authority (CC BY 4.0): static GTFS rail and bus corridor shapes (Irish Rail, Bus Éireann, Local Link)
 
-## Live feeds with conditions
+## Live feeds and key terms
 
 | Source | Condition |
 |---|---|
-| adsb.fi (aircraft) | Personal, non-commercial use, with citation and link. `AIRCRAFT_PROVIDER=adsb.lol` switches to ODbL data. |
-| Open-Meteo (weather model) | CC BY 4.0, free tier is non-commercial |
-| MBTA | MassDOT developers license; no use of MBTA marks or implied endorsement |
-| Open Waters AIS (ships) | Free for personal use; commercial use by arrangement. Credit Open Waters AIS (openwaters.io/ais) and, for partner data, AISHub (aishub.net). Volunteer-receiver data is CC0 and the aggregate ODbL. Not for navigation. |
-| iNaturalist | Observations carry their observers' licenses; only facts and links are shown |
-| Venue coordinates | Partly from OpenStreetMap (ODbL) |
+| Met Éireann | Irish Public Sector Data (CC BY 4.0); credit Met Éireann |
+| OPW WaterLevel.ie | Irish Public Sector Open Data (CC BY 4.0); credit Office of Public Works |
+| Marine Institute Ireland | CC BY 4.0 (ERDDAP tide predictions, tide gauge network, Atlantic weather buoys) |
+| Iarnród Éireann (Irish Rail) | Public Realtime XML API; no implied endorsement |
+| EPA Ireland (Bathing Water) | Open Data Ireland (CC BY 4.0) |
+| DHLGH National Planning | Open Data Ireland (CC BY 4.0); personal applicant names omitted |
+| adsb.fi (aircraft) | Personal, non-commercial use with attribution. Set `AIRCRAFT_PROVIDER=adsb.lol` for ODbL data |
+| Open Waters AIS (vessels) | Free for personal use with credit to Open Waters AIS (openwaters.io/ais). Not for navigation |
+| Open-Meteo | CC BY 4.0 (free tier is non-commercial) |
+| RainViewer | Free public radar composite tiles with attribution |
+| DIAS / INSN (seismic) | Open public bulletin and IRIS waveform metadata |
+| iNaturalist | Observer-licensed sightings; only summaries and source links shown |
+| Local RSS feeds | Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC, Kerry County Council: headlines, timestamps, and links back to original articles |
+| Google Gemini API / Vertex AI | Optional; subject to Gemini API / Google Cloud Terms of Service |
+| Google Maps Platform | Optional (`GOOGLE_MAPS_API_KEY`); subject to Google Maps Platform Terms of Service (no caching of GMP responses in SQLite) |
 
-## Feeds whose terms are not stated or are unclear
-
-Included because they are openly published and this is a small non-commercial experiment. Any can be switched off with
-`DISABLE_ADAPTERS`, and we will remove one on request from its publisher.
-
-- **IODA** (Georgia Tech): no data license found
-- **WHOI Robots4Whales**, **MWRA CSO and reservoir pages**: public pages with no stated data terms
-- **Passio GO** shuttle feeds: listed publicly on Transitland, no terms found
-- **TransitMatters** slow zones, **atis.info** (Logan ATIS), **Bluebikes** GBFS: public feeds, data terms not stated or not read
-- **data.boston.gov**: robots.txt asks crawlers to skip `/api/`; the documented open-data API is polled every 3 to 12 hours
-
-## Not used
-
-Sources whose terms or access controls rule this use out are recorded as `restricted` in the registry and are not contacted. Adapters for
-Amtrak, MLB and NHL exist but stay off until an operator confirms permission.
-
-Living Boston is an independent experiment, not affiliated with or endorsed by the MBTA, the City of Boston or any data provider.
-Names and marks belong to their owners.
+Living Tralee is an independent open-source project built from [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), not affiliated with Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.

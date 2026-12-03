@@ -44,9 +44,10 @@ export function applySky(ms: number, w: WeatherLike, season: { leaf: number; aut
   U.uWave.value = Math.min(1, (w.windMps ?? 3) / 13); const wd = ((w.windDir ?? 230) + 180) * R; U.uWind.value.set(Math.sin(wd), -Math.cos(wd));
   return { alt: a, night: U.uNight.value, sunAlt: a, phase };
 }
-/** Phenology for Boston's latitude by day of year (leaf-out late April, peak colour ~Oct 20, bare by late November). */
+/** Phenology for Kerry's Atlantic maritime climate (milder emerald winter grass, April leaf-out, November bare canopy). */
 export function phenology(ms: number) {
   const d = new Date(ms), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;
-  const out = S(108, 140, doy), fall = 1 - S(298, 332, doy);
-  return { leaf: Math.max(0.0, Math.min(out, fall)), autumn: S(262, 292, doy), spring: S(104, 118, doy) * (1 - S(125, 148, doy)), grass: Math.min(S(88, 122, doy), 1 - S(305, 345, doy) * 0.85) };
+  const out = S(96, 130, doy), fall = 1 - S(296, 336, doy);
+  const seasonalGrass = Math.min(S(70, 110, doy), 1 - S(308, 355, doy) * 0.45);
+  return { leaf: Math.max(0.0, Math.min(out, fall)), autumn: S(264, 298, doy), spring: S(92, 112, doy) * (1 - S(122, 145, doy)), grass: Math.max(0.55, seasonalGrass) };
 }

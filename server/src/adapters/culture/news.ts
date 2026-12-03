@@ -1,26 +1,42 @@
-import { defineAdapter, plain, ts, xmlAll, xmlText, type AdapterContext } from '../../core/adapter.ts';
-import type { CityEvent } from '../../../../shared/model.ts';
+import { defineAdapter, plain, ts, xmlAll, xmlText } from '../../core/adapter.ts';
+import { CENTER, type CityEvent } from '../../../../shared/model.ts';
+import { matchVenue } from './_venues.ts';
 
-/** Published RSS, headline and link only: no excerpts, no images, no article text. */
-const FEEDS: [id: string, url: string, who: string, kind: 'news' | 'business', min: number][] = [
-  ['universal-hub', 'https://www.universalhub.com/rss.xml', 'Universal Hub', 'news', 20],
-  ['wbur-news', 'https://rss.wbur.org/news/rss', 'WBUR', 'news', 30],
-  ['cambridge-day', 'https://www.cambridgeday.com/feed/', 'Cambridge Day', 'news', 30],
-  ['streetsblog-mass', 'https://mass.streetsblog.org/feed', 'StreetsblogMASS', 'news', 60],
-  ['boston-restaurant-talk', 'https://bostonrestaurants.blogspot.com/feeds/posts/default?alt=rss', 'Boston Restaurant Talk', 'business', 60],
+const FEEDS: [string, string, string][] = [
+  ['tralee-today', 'Tralee Today', 'https://traleetoday.ie/feed/'],
+  ['radio-kerry', 'Radio Kerry', 'https://www.radiokerry.ie/feed'],
 ];
-/** Headlines about private tragedies or crimes are not map material. */
-const SKIP = /murder|homicide|shot|shooting|stab|rape|sexual|assault|killed|dies|dead|death|suicide|missing|overdose|arrest|charged|indict|sentenced|convicted|arraign|robb|victim|obituar/i;
-export default FEEDS.map(([id, url, who, kind, min]) => defineAdapter({
-  id,
-  intervalMs: min * 60e3,
-  async poll(ctx: AdapterContext) {
-    const out: CityEvent[] = [];
-    for (const { inner: x } of xmlAll(await ctx.text(url), 'item')) {
-      const t = ts(xmlText(x, 'pubDate')), title = plain(plain(xmlText(x, 'title')), 140), link = xmlText(x, 'link'), days = kind === 'business' ? 10 : 2;
-      if (!t || !title || SKIP.test(title) || Date.now() - t > days * 86400e3) continue;
-      out.push({ id: `${id}:${link.replace(/^https?:\/\/[^/]+\//, '').replace(/[?#].*/, '').slice(-80)}`, kind, source: id, title, detail: who, t, severity: 0, basis: 'observed', url: link, expires: t + (days + 1) * 86400e3, props: {} });
+
+/** Local Tralee & County Kerry journalism (Tralee Today and Radio Kerry RSS), pinned to mentioned landmarks/towns. */
+export default defineAdapter({
+  id: 'local-news',
+  intervalMs: 20 * 60e3,
+  async poll(ctx) {
+    const res = await Promise.allSettled(FEEDS.map(([, , url]) => ctx.text(url, { timeoutMs: 25e3 })));
+    const now = Date.now(), ev: CityEvent[] = [];
+    for (let i = 0; i < FEEDS.length; i++) {
+      const r = res[i]; if (r.status !== 'fulfilled') continue;
+      const [slug, outlet] = FEEDS[i];
+      for (const item of xmlAll(r.value, 'item').slice(0, 15)) {
+        const title = plain(xmlText(item.inner, 'title'), 110);
+        const desc = plain(xmlText(item.inner, 'description'), 240);
+        const link = xmlText(item.inner, 'link');
+        const t = ts(xmlText(item.inner, 'pubDate')) ?? now;
+        if (!title || now - t > 72 * 3600e3) continue;
+        const v = matchVenue(`${title} ${desc}`);
+        const isTralee = /tralee|fenit|blennerville|banna|ardfert|ballyheigue|oakpark|caherslee|ballymullen|mounthawk|stack park|siamsa/i.test(`${title} ${desc}`);
+        if (!v && !isTralee && slug === 'radio-kerry') continue;
+        ev.push({
+          id: `local-news:${slug}-${Buffer.from(link || title).toString('base64url').slice(0, 14)}`,
+          kind: 'news', source: 'local-news', basis: 'observed', title, detail: desc || undefined,
+          lat: v?.lat ?? CENTER.lat, lon: v?.lon ?? CENTER.lon,
+          place: v?.name ?? (isTralee ? 'Tralee' : 'Co. Kerry'),
+          t, severity: 0, expires: t + 72 * 3600e3, url: link || undefined,
+          props: { outlet, ...(v ? { venue: v.key } : {}) },
+        });
+      }
     }
-    ctx.setEvents(out.slice(0, 40));
+    if (!ev.length && res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
+    ctx.setEvents(ev.sort((a, b) => b.t - a.t).slice(0, 30));
   },
-}));
+});

@@ -2,17 +2,16 @@ import { defineAdapter, distM, FT, HttpError, MPS_PER_KNOT, ts, type AdapterCont
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
-import { BOS, classify, RunwayLog } from './_runways.ts';
+import { EIKY, classify, RunwayLog } from './_runways.ts';
 
-const FI = 'https://opendata.adsb.fi/api/v3/lat/42.36/lon/-71.0/dist/60', LOL = 'https://api.adsb.lol/v2/point/42.36/-71.0/60';
+const FI = 'https://opendata.adsb.fi/api/v3/lat/52.27/lon/-9.70/dist/75', LOL = 'https://api.adsb.lol/v2/point/52.27/-9.70/75';
 /** adsb.lol allows 500 requests a day without a key (1,000 with a free one). */
 const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
-/** GPS height minus sea-level height around Boston (geoid undulation, metres). */
-const GEOID = -28;
+/** GPS height minus sea-level height around County Kerry (EGM96 geoid undulation, metres). */
+const GEOID = 57;
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
 const log = new RunwayLog();
-/** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
 
@@ -24,7 +23,6 @@ async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number;
       st.fiFails = 0; st.fiError = undefined;
       return { list: d.aircraft ?? d.ac ?? [], now: ts(d.now) ?? t, via: 'adsb.fi' };
     } catch (e) {
-      // errors count toward adsb.fi's limit, so step back well below one request a second
       st.fiError = e; st.fiFails++;
       st.fiAfter = t + Math.max(e instanceof HttpError ? e.retryAfterMs ?? 0 : 0, Math.min(20e3 * 2 ** st.fiFails, 600e3));
     }
@@ -36,12 +34,11 @@ async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number;
     st.lolAt = Date.now();
     return { list: d.ac ?? d.aircraft ?? [], now: ts(d.now) ?? t, via: 'adsb.lol' };
   }
-  // Between budgeted fallback polls there is nothing new to say; past that, admit the outage.
   if (t - st.lolAt < 200e3) return undefined;
   throw st.fiError ?? new Error('no aircraft provider available');
 }
 
-/** Aircraft around Boston from community ADS-B receivers: adsb.fi, falling back to adsb.lol. */
+/** Aircraft over Tralee, Kerry Airport (EIKY) and the SW Ireland Atlantic approaches from community ADS-B receivers. */
 export default defineAdapter({
   id: 'aircraft',
   intervalMs: 5000,
@@ -51,25 +48,24 @@ export default defineAdapter({
     const snap = await snapshot(ctx); if (!snap) return;
     const { list, now, via } = snap, t0 = Date.now();
     for (const [h, t] of cleared) if (t0 - t > 24 * 3600e3) cleared.delete(h);
-    // regional pressure setting, from what crews have dialled in, turns pressure altitude into height near the ground
     const qnhs = list.map((a) => a.nav_qnh).filter((q): q is number => !!q && q > 940 && q < 1060 && Math.abs(q - 1013.25) > 0.3).sort((a, b) => a - b);
     const qnh = qnhs.length >= 5 ? qnhs[qnhs.length >> 1] : 1013.25;
-    const out: Entity[] = [], calls: string[] = []; let withheld = 0;
+    const out: Entity[] = [], calls: string[] = [];
     for (const a of list) {
       if (a.lat == null || a.lon == null) continue;
       const ground = a.alt_baro === 'ground', age = a.seen_pos ?? 0;
       if (age > (ground ? 120 : 60)) continue;
-      if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { withheld++; cleared.delete(a.hex); continue; }
+      if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { cleared.delete(a.hex); continue; }
       if (via === 'adsb.fi') cleared.set(a.hex, t0);
       const t = now - age * 1000, call = a.flight?.trim() || undefined, airline = call && AIRLINE.test(call) ? call : undefined;
-      const alt = ground ? (distM(a.lat, a.lon, BOS.lat, BOS.lon) < 4000 ? 5 : undefined)
+      const alt = ground ? (distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 3500 ? 34 : undefined)
         : a.alt_geom != null ? Math.max(0, a.alt_geom * FT - GEOID)
         : typeof a.alt_baro === 'number' ? Math.max(0, a.alt_baro * FT + (qnh - 1013.25) * 8.23) : undefined;
       const vr = (a.geom_rate ?? a.baro_rate) != null ? (a.geom_rate ?? a.baro_rate)! * FT / 60 : undefined;
       const gs = a.gs != null ? a.gs * MPS_PER_KNOT : undefined, heading = a.track ?? a.true_heading;
       let rw: { op: 'arr' | 'dep'; rwy: string } | undefined;
       const heli = isHeli(a);
-      if (!ground && !heli && alt != null && gs != null && a.track != null && vr != null && distM(a.lat, a.lon, BOS.lat, BOS.lon) < 20e3) {
+      if (!ground && !heli && alt != null && gs != null && a.track != null && vr != null && distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 20e3) {
         rw = classify({ lat: a.lat, lon: a.lon, alt, track: a.track, gs, vr });
         if (rw && airline) log.add(a.hex, rw.op, rw.rwy, t);
       }
@@ -78,21 +74,20 @@ export default defineAdapter({
       const typeName = a.desc ? typeTitle(a.desc) : undefined;
       out.push({
         id: 'aircraft:' + (airline ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
-        // a registration used as a callsign identifies its owner, so private aircraft are described by type only
         label: airline ? (name ? `${name} ${AIRLINE.exec(airline)![2]}` : airline) : typeName ?? a.t ?? (heli ? 'Helicopter' : 'Private aircraft'),
         lat: a.lat, lon: a.lon, alt: alt == null ? undefined : Math.round(alt), heading: heading ?? undefined, speed: gs == null ? undefined : +gs.toFixed(1), t,
         expires: t0 + (via === 'adsb.fi' ? 60e3 : 200e3),
         props: {
           callsign: airline, type: a.t, typeName, category: a.category, onGround: ground || undefined, vr: vr == null ? undefined : +vr.toFixed(1),
           squawk: a.squawk, airline: name, from: leg?.from, to: leg?.to, routeBasis: leg ? 'scheduled' : undefined,
-          runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing runway ${rw.rwy}` : `Departing runway ${rw.rwy}`) : undefined, via,
+          runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing Kerry runway ${rw.rwy}` : `Departing Kerry runway ${rw.rwy}`) : undefined, via,
         },
       });
     }
     ctx.setEntities(out);
-    const low = out.filter((e) => inBounds(e.lat, e.lon, 0.2) && (e.alt ?? 0) < 3000).sort((x, y) => distM(x.lat, x.lon, BOS.lat, BOS.lon) - distM(y.lat, y.lon, BOS.lat, BOS.lon));
+    const low = out.filter((e) => inBounds(e.lat, e.lon, 0.3) && (e.alt ?? 0) < 4000).sort((x, y) => distM(x.lat, x.lon, EIKY.lat, EIKY.lon) - distM(y.lat, y.lon, EIKY.lat, EIKY.lon));
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);
     const s = log.summary();
-    if (s.last) ctx.env('runways', { airport: 'BOS', ...s, last: undefined }, s.last, 'estimated');
+    if (s.last) ctx.env('runways', { airport: 'EIKY', ...s, last: undefined }, s.last, 'estimated');
   },
 });

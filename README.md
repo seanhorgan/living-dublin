@@ -1,103 +1,83 @@
-# Living Boston
+# Living Tralee
 
-**A live, three-dimensional miniature of Greater Boston, in the browser.** Trains, buses, ships and planes move where they really are.
-The harbor rises with the tide gauge. Dusk falls when the sun sets over the city.
+**A live, three-dimensional miniature of Tralee & County Kerry, Ireland, in the browser.** Irish Rail trains, aircraft over Kerry Airport, Atlantic vessels, Fenit tides, OPW river gauges, and Met Éireann weather move in real time across a 54 x 64 km 3D terrain stretching from Banna Strand, Ballyheigue, and Listowel over Tralee Bay and the Slieve Mish Mountains to Killarney, Killorglin, and Dingle.
 
-**See it live: [boston.pja.fyi](https://boston.pja.fyi)**
+Built from the open-source architecture of [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), transformed for Tralee and County Kerry with Irish open data, **Google Gemini** (`@google/genai`), optional **Google Maps Platform** live layers, and **Google Cloud Run + Cloud Storage** deployment.
 
-![Downtown Boston, the harbor and Logan at golden hour](docs/media/skyline.jpg)
-
-It began as a question: what would a city look like if its open data were not a dashboard but a place? Boston publishes its buildings in
-3D, its trains by the second, its potholes, permits and tides. Living Boston puts them in one scene you can look at for an hour. It is
-an independent experiment built with AI-assisted development.
+![Tralee Town Centre, Tralee Ship Canal, Blennerville, and Tralee Bay in 3D](docs/media/tralee-overview.jpg)
 
 | | |
 |---|---|
-| ![Back Bay after dark](docs/media/night.jpg) | ![A JetBlue A320 near Logan](docs/media/logan.jpg) |
-| ![Trains in the tunnels under downtown](docs/media/underground.jpg) | ![Snow preview over Beacon Hill](docs/media/snow.jpg) |
+| ![Ask Tralee grounded local intelligence drawer](docs/media/ask-tralee.jpg) | ![Fenit Harbour, Pier tide gauge, Little Samphire Lighthouse, and Tralee Bay](docs/media/fenit-harbour.jpg) |
 
 ## What it does
 
-- **A real city.** 116,000 buildings and bridges from Boston's official 3D model, 640,000 more across the metro, raised with LiDAR.
-  Two million trees stand where LiDAR saw canopy. Terrain, coast, streets and 74,000 street lamps are in their places.
-- **Real motion.** 700 to 900 MBTA vehicles, aircraft, ships, ferries and shuttles on a weekday, snapped to their tracks and routes
-  and moved smoothly. Follow any of them. Go underground and watch the subway.
-- **Real conditions.** Sun, moon, cloud, rain, snow, visibility, wind, waves and tide shape the scene. At night the harbor
-  and the Charles reflect the actual skyline, light by light.
-- **A city that notices things.** A rules engine reads across sources: *"Gale warning until Mon 10:00 PM coincides with 5 fallen-tree
-  reports."* Each note says whether it is observed, a correlation or an inference, and what it rests on.
-- **Breadth.** About 150 sources working with no keys: transit alerts and elevators, Bluebikes, 311, permits, development, museum nights, home games,
-  buoys, river gauges, whale-listening hydrophones, satellite passes, earthquakes, webcams.
-- **Also:** 48 hours of playback, search, neighborhoods, saved and shareable views, weather and time previews, ambient mode, source health.
+- **A real 3D County Kerry.** Over 131,000 Overture Maps buildings and 96,000 OpenStreetMap footprints on AWS Terrarium elevation (from Tralee Bay sea level up to 922 m peaks in Slieve Mish, Mount Brandon, and Killarney), with 618,000 woodland and park trees, 14,000 street lamps, 670 bridges, and local landmarks including Blennerville Windmill, St. John's Church spire, and Little Samphire Lighthouse at Fenit.
+- **Live Kerry open feeds (zero keys required).**
+  - **Weather & Atlantic:** Met Éireann Valentia Observatory, Met Éireann weather warnings, Kerry Airport (`EIKY`) METAR, Open-Meteo Tralee hourly forecast & CAMS European AQI, RainViewer precipitation radar, Marine Institute Atlantic weather buoys (`M3`/`M6`), and Tralee Bay wave state.
+  - **Tides & Kerry rivers:** Live 15-minute OPW Fenit Pier tide gauge combined with Marine Institute Fenit astronomical predictions, Dingle Harbour & Kilrush gauges, 24 live OPW hydrometric river stations (River Lee at Blennerville, Ballyard, Ballymullen, Manor West, River Feale at Listowel, River Laune, Flesk), and EPA Ireland Kerry Blue Flag beaches.
+  - **Transport & maritime:** Live Irish Rail trains on the Tralee-Farranfore-Killarney-Mallow corridor + live Casement Station (`TRLEE`) departures, live ADS-B aircraft (`adsb.fi` / `adsb.lol`) with Kerry Airport runway `08/26` inference, live AIS vessels (`Open Waters AIS`) in Tralee Bay, Dingle Harbour, and the Shannon Estuary, plus the Tarbert-Killimer Shannon Ferry schedule.
+  - **Civic, culture & science:** Department of Housing Kerry County Council planning applications, Kerry County Council notices, Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC, DIAS Irish National Seismic Network, iNaturalist Kerry wildlife sightings, ISS passes, Kerry aurora alerts (`Kp >= 5.5`), and RIPEstat/IODA Irish internet telemetry.
+- **Google Gemini local intelligence (`@google/genai`).**
+  - **Ask Tralee (`A` key):** Ask natural-language questions about live Tralee & Kerry conditions (*"Weather and Fenit tide right now?"*, *"Good conditions to walk Banna Strand?"*), grounded directly in live telemetry from the server store with optional **Google Search grounding** and one-click **"Fly to ..."** camera buttons. Works via `GEMINI_API_KEY` or Vertex AI ADC (`GOOGLE_GENAI_USE_VERTEXAI=true`), with a clean local telemetry fallback when no credentials are set.
+  - **Town Briefing Synthesizer:** Periodically synthesizes cross-source Kerry observations into the live activity feed.
+- **Optional Google Maps Platform layers (`GOOGLE_MAPS_API_KEY`).** Adds live Kerry arterial road corridor travel times (N22, N21, N69, N86, R558, Tralee Bypass via Routes API), Air Quality API, Weather API, and Tralee/Kerry Places API (New) enrichment.
+- **Also:** 48 hours of SQLite playback, 16 curated Kerry views, 19 local area boundaries, search, lighting/weather/season previews, ambient mode, and a live data-source health drawer.
 
-Every item shows its source, its age, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
+## Run it locally
 
-## Run it
-
-Needs Node 20 or newer.
+Needs Node 20 or newer (and [uv](https://docs.astral.sh/uv/) if baking the 3D tiles from scratch).
 
 ```sh
-git clone https://github.com/RealMithrandir/living-boston && cd living-boston
+git clone https://github.com/seanhorgan/living-tralee && cd living-tralee
 npm install
-sh tools/get-city.sh     # 196 MB of baked city, checksum verified
+npm run bake             # builds ~67 MB of compressed 3D Tralee & Kerry tiles into web/public/city
 npm run build
 npm start                # http://localhost:8787
 ```
 
-No keys are needed. `npm run dev` gives hot reload on port 5173.
+No keys are required to run. `npm run dev` runs the API server with hot-reload Vite frontend on `http://localhost:5173`.
 
-**Rebuild the city yourself** instead of downloading it: `npm run bake`. It fetches OpenStreetMap, Overture, the City's 3D
-scene layer and USGS LiDAR (about 3 GB), and takes about 15 minutes and 10 GB of memory. Needs [uv](https://docs.astral.sh/uv/).
+To enable **Google Gemini** ("Ask Tralee" and periodic town briefings) or optional **Google Maps Platform** / **TFI GTFS-Realtime** bus feeds, copy `.env.example` to `.env`:
 
-**Deploy it** on a small server with Docker and Cloudflare: [docs/DEPLOY.md](docs/DEPLOY.md). Measured: 400 live viewers use under 7% of one
-core and 120 MB of memory.
+```sh
+cp .env.example .env
+# Set GEMINI_API_KEY=... (or GOOGLE_GENAI_USE_VERTEXAI=true + GOOGLE_CLOUD_PROJECT=...)
+# Optionally set GOOGLE_MAPS_API_KEY=... and/or TFI_GTFSR_API_KEY=...
+```
+
+## Deploy to Google Cloud Run
+
+Living Tralee includes a ready-to-run Cloud Run + Cloud Storage deployment pipeline targeting `europe-west1` (closest EU region to Ireland) with Vertex AI ADC and GCS-mounted 3D tiles:
+
+```sh
+PROJECT_ID=your-gcp-project ./deploy/cloudrun.sh
+```
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for Cloud Run, Cloud Build (`cloudbuild.yaml`), Secret Manager, and Docker Compose options.
 
 ## How it works
 
 ```
- public sources ──► adapters ──► store ──► one shared stream ──► browser
-                       │           ├──► rules ──► observations
-                       │           └──► SQLite history
- OSM · 3D model · LiDAR ──► bake ──► 206 MB of compressed tiles ──► browser
+ Kerry & Irish open feeds ─┐
+ Google Maps Platform (opt)├─► adapters ─► store ─► SSE (1 Hz deltas) ─► Three.js WebGL2
+                           │               ├─► rules + Gemini intel ─► live feed & /api/ask
+                           │               └─► SQLite 48h history
+ OSM · Overture · Terrarium · TFI GTFS ──► bake ──► 67 MB tiles ──► browser / GCS
 ```
 
-Three.js with hand-written shaders, one Node process, SQLite, server-sent events. No map library, no UI framework, no external
-services. Each source is one small file; adding one needs no core changes. Details: [ARCHITECTURE.md](ARCHITECTURE.md),
-[writing an adapter](docs/ADAPTERS.md).
+Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_SOURCES.md](DATA_SOURCES.md), [DATA_LICENSES.md](DATA_LICENSES.md), and [writing an adapter](docs/ADAPTERS.md).
 
-## Data
+## Controls
 
-430 sources were investigated and recorded, including the ones that did not work out: [DATA_SOURCES.md](DATA_SOURCES.md). The main ones are the
-City of Boston, MBTA, OpenStreetMap, Overture, USGS, NOAA and the National Weather Service, adsb.fi and adsb.lol, Open-Meteo,
-Open Waters AIS, Bluebikes, Cambridge and Somerville, iNaturalist and WHOI. Licenses and attribution: [DATA_LICENSES.md](DATA_LICENSES.md).
+Drag to pan, right-drag to rotate and tilt, scroll to zoom. Double-click any vehicle to follow it.
+`A` Ask Tralee (Gemini) · `/` search · `L` layers · `P` Kerry views & local areas · `T` time & playback · `M` ambient mode · `H` hide UI · `?` about
 
-Free keys add more. Copy `.env.example` to `.env`: MassDOT for work zones, TomTom for road speeds, and an MBTA key for a higher request
-limit. The work zone and road speed adapters are written but have not yet run against their live services.
+## Development & verification
 
-Privacy by design: no 311 text or photos, crime and fire records only as day-old aggregates, and no military, police, medical or
-privacy-flagged aircraft.
+- `npm run typecheck`
+- `npm test`
+- `npm run probe -- '^(irishrail|tide-fenit|opw-water|weather-now)' 15` (runs adapters live against real endpoints)
+- `npm run registry` (regenerates `DATA_SOURCES.md` and `registry/_status.json` from a running server)
 
-## Using it
-
-Drag to pan, right-drag to turn and tilt, scroll to zoom. On touch, pinch and twist. Click anything; double-click a vehicle to ride along.
-`/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `H` hide interface · `?` about
-
-## Known limits
-
-- An alpha. Tuned on a desktop GPU and tried in Chrome on Linux and Windows and on a phone. Safari, Firefox and integrated graphics
-  get lighter settings but little real testing. Settings shows which GPU and quality tier are in use. On a laptop with two GPUs, make sure the browser uses the fast one.
-- Street cars, lit windows and some lamps are simulated. Tree species and small roofs outside Boston are stylized.
-- MBTA vehicles run 5 to 20 seconds behind, by design. Flight routes come from community schedules and can be wrong.
-- Outside Boston and Cambridge, heights date from 2013–14 LiDAR.
-- Ships are heard by volunteer receivers on shore, so coverage of the harbor varies and a vessel can drop out for a while.
-- No road speeds or work zones without keys, and no power outages for Boston without a better source.
-
-More in [ROADMAP.md](ROADMAP.md).
-
-## Development
-
-`npm test` · `npm run typecheck` · `npm run probe -- '^mbta' 20` runs adapters against the real feeds · `npm run registry` rewrites the
-source report from a running server · `tools/dev/` has screenshot, load, soak and film tools (Chromium via `npx playwright install chromium`).
-
-Code is [MIT](LICENSE). Data keeps its own licenses. Not affiliated with or endorsed by the MBTA, the City of Boston or any data provider.
-Not for navigation or safety decisions.
+Code is [MIT](LICENSE). Data keeps its own licenses (see [DATA_LICENSES.md](DATA_LICENSES.md)). Not affiliated with or endorsed by Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.

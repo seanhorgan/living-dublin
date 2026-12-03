@@ -1,0 +1,60 @@
+# Build and deploy Living Tralee to Google Cloud Run (europe-west1, Ireland-adjacent EU region).
+# Example:
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_REGION=europe-west1,_SERVICE=living-tralee,_CITY_BUCKET=living-tralee-city-$PROJECT_ID
+substitutions:
+  _REGION: europe-west1
+  _REPO: living-tralee
+  _SERVICE: living-tralee
+  _CITY_BUCKET: ''
+  _GEMINI_MODEL: gemini-2.5-flash
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        ARGS=(
+          run deploy "${_SERVICE}"
+          --image "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA"
+          --region "${_REGION}"
+          --platform managed
+          --allow-unauthenticated
+          --port 8787
+          --cpu 1
+          --memory 1Gi
+          --min-instances 1
+          --max-instances 4
+          --timeout 3600
+          --session-affinity
+          --set-env-vars "TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GEMINI_MODEL=${_GEMINI_MODEL}"
+        )
+        if [ -n "${_CITY_BUCKET}" ]; then
+          ARGS+=(
+            --add-volume "name=city-tiles,type=cloud-storage,bucket=${_CITY_BUCKET},readonly=true"
+            --add-volume-mount "volume=city-tiles,mount-path=/app/web/public/city"
+          )
+        fi
+        gcloud "${ARGS[@]}"
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest
