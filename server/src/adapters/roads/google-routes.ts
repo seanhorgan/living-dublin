@@ -34,10 +34,12 @@ function decodePolyline(enc: string): P[] {
 
 const sec = (s: unknown) => { const m = /^(\d+)s$/.exec(String(s ?? '')); return m ? +m[1] : undefined; };
 let halted = false;
+// Default 60 min: 6 corridors * 730 h/mo = 4,380 calls/mo (stays inside the 5,000/mo Routes Pro free allowance).
+const INTERVAL_MS = Math.max(15, +(process.env.GOOGLE_ROUTES_INTERVAL_MIN ?? 60) || 60) * 60e3;
 
 export default defineAdapter({
   id: 'google-routes',
-  intervalMs: 15 * 60e3,
+  intervalMs: INTERVAL_MS,
   requires: ['GOOGLE_MAPS_API_KEY'],
   async poll(ctx) {
     if (halted) return;
@@ -72,7 +74,7 @@ export default defineAdapter({
         const mins = Math.round(dur / 60), delayMin = Math.max(0, Math.round((dur - stat) / 60));
         out.push({
           id: 'google-routes:' + c.id, kind: 'roadsegment', source: 'google-routes', basis: 'observed',
-          label: c.name, lat: mid[0], lon: mid[1], t: now, expires: now + 35 * 60e3,
+          label: c.name, lat: mid[0], lon: mid[1], t: now, expires: now + Math.max(INTERVAL_MS * 2, 90 * 60e3),
           props: {
             path, ratio, kmh, color: hue(ratio),
             status: delayMin >= 2 ? `${mins} min (+${delayMin} min delay)` : `${mins} min · free flowing`,

@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
-# Deploy Living Tralee to Google Cloud Run with baked 3D tiles mounted from Cloud Storage (GCS)
-# and Gemini powered by Vertex AI (Application Default Credentials) or Secret Manager.
+# Deploy Living Tralee publicly to Google Cloud Run with:
+# - Baked 3D Kerry tiles (~53 MB) mounted read-only from Cloud Storage (GCS)
+# - Dedicated least-privilege runtime service account (Vertex AI + GCS bucket viewer + optional Secret Manager)
+# - Public-safe ODbL aircraft feed (AIRCRAFT_PROVIDER=adsb.lol)
+# - Free-tier-friendly scale-to-zero default (or set SCALE_TO_ZERO=false for 24/7 warm history)
 #
 # Usage:
 #   PROJECT_ID=my-gcp-project ./deploy/cloudrun.sh
 #
 # Optional env vars:
-#   REGION=europe-west1              # EU region close to Ireland
+#   REGION=europe-west1                  # EU region closest to Ireland
 #   SERVICE=living-tralee
 #   CITY_BUCKET=living-tralee-city-${PROJECT_ID}
+#   SCALE_TO_ZERO=true                   # true: min-instances=0 (~$0-5/mo); false: min-instances=1 always-warm (~$26/mo)
+#   CPU=1                                # default 1 for scale-to-zero, or 0.5 when SCALE_TO_ZERO=false
+#   MEMORY=1Gi                           # default 1Gi for scale-to-zero, or 512Mi when SCALE_TO_ZERO=false
 #   GEMINI_MODEL=gemini-2.5-flash
-#   USE_VERTEXAI=true                # set false to use Secret Manager GEMINI_API_KEY instead
-#   GEMINI_SECRET=gemini-api-key     # Secret Manager secret name if USE_VERTEXAI=false
-#   MAPS_SECRET=google-maps-api-key  # Optional Secret Manager secret for Google Maps Platform adapters
+#   GEMINI_BRIEFING_INTERVAL_MS=1800000  # 30 min default (~$1.20/mo if always on)
+#   USE_VERTEXAI=true                    # true: Vertex AI ADC (no API key); false: use GEMINI_SECRET
+#   GEMINI_SECRET=gemini-api-key         # Secret Manager secret name when USE_VERTEXAI=false
+#   MAPS_SECRET=google-maps-api-key      # Optional Secret Manager secret for Google Maps Platform adapters
+#   TFI_SECRET=tfi-gtfsr-api-key         # Optional Secret Manager secret for TFI GTFS-R buses
+#   PUBLIC_URL=                          # Optional canonical URL (e.g. https://livingtralee.example.com)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -22,8 +31,12 @@ REGION="${REGION:-europe-west1}"
 SERVICE="${SERVICE:-living-tralee}"
 REPO="${REPO:-living-tralee}"
 CITY_BUCKET="${CITY_BUCKET:-living-tralee-city-${PROJECT_ID}}"
+SCALE_TO_ZERO="${SCALE_TO_ZERO:-true}"
 GEMINI_MODEL="${GEMINI_MODEL:-gemini-2.5-flash}"
+GEMINI_BRIEFING_INTERVAL_MS="${GEMINI_BRIEFING_INTERVAL_MS:-1800000}"
 USE_VERTEXAI="${USE_VERTEXAI:-true}"
+SA_NAME="${SA_NAME:-living-tralee-sa}"
+SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 if [ -z "$PROJECT_ID" ]; then
   echo "error: set PROJECT_ID or run 'gcloud config set project <PROJECT_ID>'" >&2
@@ -31,8 +44,8 @@ if [ -z "$PROJECT_ID" ]; then
 fi
 
 if [ ! -f web/public/city/meta.json ]; then
-  echo "error: web/public/city/meta.json not found. Run 'npm run bake' first." >&2
-  exit 1
+  echo "==> Fetching pre-baked Tralee & Kerry 3D tiles via tools/get-city.sh"
+  sh tools/get-city.sh
 fi
 
 echo "==> Enabling required Google Cloud APIs in ${PROJECT_ID}"
@@ -43,15 +56,33 @@ gcloud services enable \
   storage.googleapis.com \
   aiplatform.googleapis.com \
   secretmanager.googleapis.com \
+  iam.googleapis.com \
   --project "$PROJECT_ID"
+
+echo "==> Ensuring dedicated least-privilege runtime service account ${SA_EMAIL}"
+gcloud iam service-accounts describe "$SA_EMAIL" --project "$PROJECT_ID" >/dev/null 2>&1 \
+  || gcloud iam service-accounts create "$SA_NAME" \
+       --display-name="Living Tralee Cloud Run runtime" \
+       --project "$PROJECT_ID"
+
+if [ "$USE_VERTEXAI" = "true" ]; then
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${SA_EMAIL}" \
+    --role="roles/aiplatform.user" \
+    --condition=None >/dev/null
+fi
 
 echo "==> Ensuring Artifact Registry repo ${REPO} (${REGION})"
 gcloud artifacts repositories describe "$REPO" --location="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGION" --project="$PROJECT_ID"
 
-echo "==> Ensuring Cloud Storage bucket gs://${CITY_BUCKET} and syncing baked 3D Kerry tiles (~67 MB)"
+echo "==> Ensuring Cloud Storage bucket gs://${CITY_BUCKET} and syncing baked 3D Kerry tiles"
 gcloud storage buckets describe "gs://${CITY_BUCKET}" --project="$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud storage buckets create "gs://${CITY_BUCKET}" --location="$REGION" --uniform-bucket-level-access --project="$PROJECT_ID"
+
+gcloud storage buckets add-iam-policy-binding "gs://${CITY_BUCKET}" \
+  --member="serviceAccount:${SA_EMAIL}" \
+  --role="roles/storage.objectViewer" >/dev/null
 
 gcloud storage rsync --recursive --delete-unmatched-destination-objects web/public/city "gs://${CITY_BUCKET}"
 
@@ -59,37 +90,65 @@ IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:$(date +%Y%m%d-
 echo "==> Building container image ${IMAGE} via Cloud Build"
 gcloud builds submit --tag "$IMAGE" --project "$PROJECT_ID" .
 
-ENV_VARS="TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,GEMINI_MODEL=${GEMINI_MODEL}"
+ENV_VARS="TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,AIRCRAFT_PROVIDER=adsb.lol,GEMINI_MODEL=${GEMINI_MODEL},GEMINI_BRIEFING_INTERVAL_MS=${GEMINI_BRIEFING_INTERVAL_MS},GOOGLE_ROUTES_INTERVAL_MIN=60"
 if [ "$USE_VERTEXAI" = "true" ]; then
   ENV_VARS="${ENV_VARS},GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION}"
+fi
+if [ -n "${PUBLIC_URL:-}" ]; then
+  ENV_VARS="${ENV_VARS},PUBLIC_URL=${PUBLIC_URL}"
 fi
 
 SECRET_FLAGS=()
 SECRETS=""
+bind_secret() {
+  local env_name="$1" secret_name="$2"
+  gcloud secrets add-iam-policy-binding "$secret_name" \
+    --project "$PROJECT_ID" \
+    --member="serviceAccount:${SA_EMAIL}" \
+    --role="roles/secretmanager.secretAccessor" >/dev/null
+  SECRETS="${SECRETS:+${SECRETS},}${env_name}=${secret_name}:latest"
+}
 if [ "$USE_VERTEXAI" != "true" ] && [ -n "${GEMINI_SECRET:-}" ]; then
-  SECRETS="GEMINI_API_KEY=${GEMINI_SECRET}:latest"
+  bind_secret "GEMINI_API_KEY" "$GEMINI_SECRET"
 fi
 if [ -n "${MAPS_SECRET:-}" ]; then
-  SECRETS="${SECRETS:+${SECRETS},}GOOGLE_MAPS_API_KEY=${MAPS_SECRET}:latest"
+  bind_secret "GOOGLE_MAPS_API_KEY" "$MAPS_SECRET"
+fi
+if [ -n "${TFI_SECRET:-}" ]; then
+  bind_secret "TFI_GTFSR_API_KEY" "$TFI_SECRET"
 fi
 if [ -n "$SECRETS" ]; then
   SECRET_FLAGS+=(--set-secrets "$SECRETS")
 fi
 
-echo "==> Deploying ${SERVICE} to Cloud Run (${REGION})"
+if [ "$SCALE_TO_ZERO" = "true" ]; then
+  MIN_INSTANCES=0
+  CPU="${CPU:-1}"
+  MEMORY="${MEMORY:-1Gi}"
+  CPU_FLAGS=(--cpu-throttling)
+else
+  MIN_INSTANCES=1
+  CPU="${CPU:-0.5}"
+  MEMORY="${MEMORY:-512Mi}"
+  CPU_FLAGS=(--no-cpu-throttling)
+fi
+
+echo "==> Deploying ${SERVICE} to Cloud Run (${REGION}, min-instances=${MIN_INSTANCES}, cpu=${CPU}, memory=${MEMORY})"
 gcloud run deploy "$SERVICE" \
   --project "$PROJECT_ID" \
   --region "$REGION" \
   --image "$IMAGE" \
+  --service-account "$SA_EMAIL" \
   --platform managed \
   --allow-unauthenticated \
   --port 8787 \
-  --cpu 1 \
-  --memory 1Gi \
-  --min-instances 1 \
+  --cpu "$CPU" \
+  --memory "$MEMORY" \
+  --min-instances "$MIN_INSTANCES" \
   --max-instances 4 \
   --timeout 3600 \
   --session-affinity \
+  "${CPU_FLAGS[@]}" \
   --set-env-vars "$ENV_VARS" \
   --add-volume "name=city-tiles,type=cloud-storage,bucket=${CITY_BUCKET},readonly=true" \
   --add-volume-mount "volume=city-tiles,mount-path=/app/web/public/city" \

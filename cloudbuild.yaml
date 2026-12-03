@@ -8,6 +8,9 @@ substitutions:
   _SERVICE: living-tralee
   _CITY_BUCKET: ''
   _GEMINI_MODEL: gemini-2.5-flash
+  _MIN_INSTANCES: '0'
+  _CPU: '1'
+  _MEMORY: 1Gi
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -39,13 +42,13 @@ steps:
           --platform managed
           --allow-unauthenticated
           --port 8787
-          --cpu 1
-          --memory 1Gi
-          --min-instances 1
+          --cpu "${_CPU}"
+          --memory "${_MEMORY}"
+          --min-instances "${_MIN_INSTANCES}"
           --max-instances 4
           --timeout 3600
           --session-affinity
-          --set-env-vars "TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GEMINI_MODEL=${_GEMINI_MODEL}"
+          --set-env-vars "TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,AIRCRAFT_PROVIDER=adsb.lol,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=${_REGION},GEMINI_MODEL=${_GEMINI_MODEL},GEMINI_BRIEFING_INTERVAL_MS=1800000,GOOGLE_ROUTES_INTERVAL_MIN=60"
         )
         if [ -n "${_CITY_BUCKET}" ]; then
           ARGS+=(

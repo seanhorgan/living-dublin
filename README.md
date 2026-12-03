@@ -31,7 +31,7 @@ Needs Node 20 or newer (and [uv](https://docs.astral.sh/uv/) if baking the 3D ti
 ```sh
 git clone https://github.com/seanhorgan/living-tralee && cd living-tralee
 npm install
-npm run bake             # builds ~67 MB of compressed 3D Tralee & Kerry tiles into web/public/city
+sh tools/get-city.sh     # downloads pre-baked 53 MB 3D Tralee & Kerry tiles (or run 'npm run bake' to rebuild)
 npm run build
 npm start                # http://localhost:8787
 ```
