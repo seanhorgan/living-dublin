@@ -12,7 +12,7 @@ import { Streams } from './core/stream.ts';
 import { Db } from './core/db.ts';
 import { loadEnv } from './core/env.ts';
 import { loadAdapters, loadRegistry, ROOT } from './core/load.ts';
-import { Runner } from './core/runtime.ts';
+import { Runner, startupSchedule } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
@@ -33,7 +33,14 @@ const adapters = (await loadAdapters()).filter((a) => !skip.some((r) => r.test(a
 const runners = adapters.map((a) => new Runner(a, store, db));
 console.log(`${adapters.length} adapters, ${registry.length} registry records`);
 // moving things first, everything else staggered so start-up is gentle on everyone
-const startPolling = () => runners.sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs).forEach((r, i) => r.start(Math.min(i * 220, 20000)));
+// Cold start is the one moment every adapter fetches at once; spread it instead of firing in 220 ms steps.
+const STARTUP_SPREAD_MS = Math.max(0, +(process.env.STARTUP_SPREAD_MS ?? 90_000));
+const HEAVY = new Set(['kerry-gaa', 'local-news', 'kerry-planning', 'osm-changesets', 'kerry-ev', 'tfi-vehicles']);
+const startPolling = () => {
+  const ordered = runners.slice().sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs);
+  const delays = startupSchedule(ordered.map((r) => r.adapter), STARTUP_SPREAD_MS, HEAVY);
+  ordered.forEach((r, i) => r.start(delays[i]));
+};
 for (const a of adapters) if (!registry.some((r) => r.id === a.id)) console.warn(`adapter ${a.id} has no registry record`);
 
 const intel = new Intelligence(store, db);

@@ -4,6 +4,26 @@ import type { Db } from './db.ts';
 import { Http } from './http.ts';
 import type { Store } from './store.ts';
 
+/**
+ * First-poll delays for a cold start. Every adapter fetches the moment the container boots, and on a
+ * single vCPU that burst aborts most of the outbound requests for the first couple of minutes. Streams
+ * connect immediately (they are one long request), and polling adapters are spread across `spreadMs`,
+ * with the expensive pages held to the back of the window so light feeds populate the map first.
+ */
+export function startupSchedule(list: Adapter[], spreadMs: number, heavy: Iterable<string> = []): number[] {
+  const hard = new Set(heavy);
+  const streams = list.map((a, i) => ({ a, i })).filter((x) => x.a.stream);
+  const polls = list.map((a, i) => ({ a, i })).filter((x) => !x.a.stream);
+  const out = new Array<number>(list.length).fill(0);
+  streams.forEach((x, k) => { out[x.i] = Math.min(k * 250, 4000); });
+  const last = Math.max(1, polls.length - 1);
+  polls.forEach((x, k) => {
+    const slot = (k / last) * spreadMs;
+    out[x.i] = Math.round(hard.has(x.a.id) ? Math.max(slot, spreadMs * 0.6) : slot);
+  });
+  return out;
+}
+
 /** Owns the life of one adapter: schedule, backoff, health. Nothing here may throw outward. */
 export class Runner {
   private abort = new AbortController();

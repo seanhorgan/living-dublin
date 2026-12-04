@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gaaDate, parseFixtures, toEvents } from '../server/src/adapters/culture/kerry-gaa.ts';
 import { parseMeeting } from '../server/src/adapters/culture/greyhounds.ts';
+import { startupSchedule } from '../server/src/core/runtime.ts';
 
 /** Markup copied from kerrygaa.ie/fixtures-results/ (4 Dec 2026), trimmed to the fields the parser reads. */
 const GAA = `
@@ -91,5 +92,31 @@ describe('greyhound results parser', () => {
     expect(races[0]).toMatchObject({ n: 1, dog: 'CAPE LIBERTY', time: '29.68' });
     expect(races[0].name).toContain('Staid Na gCon');
     expect(races[1]).toMatchObject({ n: 2, dog: 'ARDFERT SAM', time: '28.96' });
+  });
+});
+
+describe('cold-start stagger', () => {
+  const mk = (id: string, extra: any = {}) => ({ id, intervalMs: 600e3, ...extra }) as any;
+
+  it('connects streams immediately and spreads polling adapters across the window', () => {
+    const list = [mk('a'), mk('stream1', { stream: async () => {} }), mk('b'), mk('c'), mk('d')];
+    const d = startupSchedule(list, 90_000, []);
+    expect(d[1]).toBeLessThanOrEqual(4000);                 // the stream
+    const polls = [d[0], d[2], d[3], d[4]];
+    expect(Math.min(...polls)).toBe(0);
+    expect(Math.max(...polls)).toBe(90_000);
+    expect(polls.every((x, i) => i === 0 || x >= polls[i - 1])).toBe(true);
+  });
+
+  it('holds the heavy pages to the back of the window', () => {
+    const list = [mk('heavy'), mk('b'), mk('c'), mk('d'), mk('e')];
+    const d = startupSchedule(list, 90_000, ['heavy']);
+    expect(d[0]).toBeGreaterThanOrEqual(54_000);
+    expect(d[0]).toBeGreaterThan(d[1]);
+  });
+
+  it('respects zero spread (all at once, as before)', () => {
+    const d = startupSchedule([mk('a'), mk('b'), mk('c')], 0, []);
+    expect(d).toEqual([0, 0, 0]);
   });
 });
