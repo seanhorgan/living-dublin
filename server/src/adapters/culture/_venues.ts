@@ -5,6 +5,7 @@ const ROWS: Row[] = [
   // ---- Tralee ----
   ['austin-stack-park', 'Austin Stack Park', 'stadium', 12000, 52.2738, -9.6968, 'austin stack park|stack park|tralee gaa', 'john joe sheehy rd', 'T'],
   ['mounthawk-park', 'Mounthawk Park (Kerry FC)', 'stadium', 1200, 52.2836, -9.7219, 'mounthawk park|kerry fc|kerry football club', 'mounthawk', 'T'],
+  ['kingdom-greyhound-stadium', 'Kingdom Greyhound Stadium', 'stadium', 0, 52.2749, -9.7002, 'kingdom greyhound stadium|greyhound stadium|the dogs|tralee track|staid na gcon', 'oakpark', 'T'],
   ['tralee-sports-complex', 'Tralee Sports Complex', 'arena', 1200, 52.2756, -9.6942, 'tralee sports complex|tralee warriors|kerry sports academy', 'oakpark rd', 'T'],
   ['siamsa-tire', 'Siamsa Tíre', 'theater', 355, 52.2683, -9.7069, 'siamsa tire|siamsa tíre|national folk theatre', 'town park', 'T'],
   ['kerry-county-museum', 'Kerry County Museum (Ashe Memorial Hall)', 'museum', 0, 52.2679, -9.7058, 'kerry county museum|ashe memorial hall', 'denny st', 'T'],
