@@ -651,6 +651,10 @@ if __name__ == '__main__':
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
         for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)
         if B.n: write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); man['l'].append((tx, ty)); tot['lv'] += B.n
+    # A county always has buildings. Zero vertices means the Overture clip or the frame transform is
+    # wrong, and an empty city ships silently otherwise (it did once: Kerry's clip, Dublin's frame).
+    if not tot['bv']:
+        raise SystemExit('bake produced no building vertices: check the Overture clip against geo.py')
     HG16 = np.round(HG * Q).astype('<i2')
     open(f'{OUT}/height.bin.gz', 'wb').write(gzip.compress(HG16.tobytes(), 6))
     places = [dict(n=n, k=k, x=round(x), y=round(y)) for x, y, k, n, pop in L['place'] if k in ('city', 'town', 'suburb', 'neighbourhood', 'village', 'hamlet', 'quarter', 'island', 'islet', 'locality', 'square')]
