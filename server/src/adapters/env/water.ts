@@ -132,7 +132,7 @@ const tide = defineAdapter({
   },
 });
 
-/** OPW WaterLevel.ie live 15-minute river & estuarine gauges across Tralee and County Kerry (24 stations). */
+/** OPW WaterLevel.ie live 15-minute river & estuarine gauges across County Kerry (24 stations). */
 const opwWater = defineAdapter({
   id: 'opw-water',
   intervalMs: 15 * 60e3,

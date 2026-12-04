@@ -1,4 +1,4 @@
-# Living Tralee on one small server or locally via Docker.
+# Living Kerry on one small server or locally via Docker.
 #   docker compose up -d --build                     app only, on 127.0.0.1:8787
 #   docker compose --profile tunnel up -d --build    plus Cloudflare Tunnel
 #   docker compose --profile caddy up -d --build     plus Caddy with its own HTTPS certificate

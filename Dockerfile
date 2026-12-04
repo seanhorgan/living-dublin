@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Living Tralee container image (runs locally via Docker Compose or on Google Cloud Run).
+# Living Kerry container image (runs locally via Docker Compose or on Google Cloud Run).
 # Baked 3D tiles (~67 MB) are mounted at /app/web/public/city (e.g. via Cloud Run GCS volume mount or bind mount).
 FROM node:22-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*

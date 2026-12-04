@@ -97,7 +97,7 @@ function getClient(): { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; models: str
 const ieTime = (t: number) =>
   new Date(t).toLocaleTimeString('en-IE', { timeZone: 'Europe/Dublin', hour: '2-digit', minute: '2-digit', hour12: false });
 
-/** Compact, strictly factual summary of current Living Tralee telemetry for Gemini prompts. */
+/** Compact, strictly factual summary of current Living Kerry telemetry for Gemini prompts. */
 export function buildTelemetryContext(store: Store) {
   const now = Date.now();
   const usedSources = new Set<string>();
@@ -276,7 +276,7 @@ function localFallbackAnswer(store: Store, question: string, note?: string): Ask
     }
   }
   if (!lines.length) {
-    lines.push(`Living Tralee is currently tracking ${snapshot.activeSourcesOk} live Kerry sources. Live feeds are still warming up, so try again in a few seconds.`);
+    lines.push(`Living Kerry is currently tracking ${snapshot.activeSourcesOk} live Kerry sources. Live feeds are still warming up, so try again in a few seconds.`);
   }
   lines.push(note ?? 'Set GEMINI_API_KEY (or GOOGLE_GENAI_USE_VERTEXAI=true with GOOGLE_CLOUD_PROJECT) in .env to enable Gemini synthesis and Google Search grounding.');
 
@@ -287,7 +287,7 @@ function localFallbackAnswer(store: Store, question: string, note?: string): Ask
   };
 }
 
-/** Interactive "Ask Tralee" grounded on live store telemetry (with optional Google Search grounding). */
+/** Interactive "Ask Kerry" grounded on live store telemetry (with optional Google Search grounding). */
 type GeminiClient = { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; models: string[] };
 
 /** Last model in the chain that actually answered, so steady-state calls go straight to it. */
@@ -325,7 +325,7 @@ export async function askTralee(store: Store, question: string, opts: { search?:
 
   const { snapshot, sources } = buildTelemetryContext(store);
   const systemInstruction = [
-    'You are Living Tralee, a grounded local assistant for Tralee and County Kerry, Ireland.',
+    'You are Living Kerry, a grounded local assistant for County Kerry, Ireland.',
     'Answer concisely in plain, warm, factual English using metric units (Celsius, km/h, metres; knots/feet only for aviation or vessels).',
     'Never invent live measurements, train times, flights, or events that are not in the LIVE TELEMETRY JSON (unless retrieved via Google Search grounding when enabled).',
     'If a feed is quiet or missing, say so plainly. Mention relevant local places by name (such as Fenit Pier, Banna Strand, Blennerville, Kerry Airport, Austin Stack Park, Siamsa Tire, Killarney, Dingle) so the user can fly the 3D map there.',
@@ -448,8 +448,8 @@ export class GeminiIntel {
     if (snapshot.activeSourcesOk < 3) return; // wait until feeds have populated
     this.inflight = true;
     try {
-      const picked = await generateWithChain(client, `LIVE KERRY TELEMETRY:\n${JSON.stringify(snapshot)}\n\nSynthesize 1 or 2 crisp cross-source town briefing observations connecting weather, tides, rivers, transport, sky, or local events around Tralee and County Kerry. Never repeat a single raw alert verbatim; connect at least two signals when possible. Use only facts present in the JSON.`, {
-          systemInstruction: 'You write brief, factual, dry-voiced live observations for Living Tralee (Tralee & County Kerry, Ireland). Metric units only (Celsius, km/h, m). No hype, no speculation, no invented numbers.',
+      const picked = await generateWithChain(client, `LIVE KERRY TELEMETRY:\n${JSON.stringify(snapshot)}\n\nSynthesize 1 or 2 crisp cross-source county-wide briefing observations connecting weather, tides, rivers, transport, sky, or local events around County Kerry. Never repeat a single raw alert verbatim; connect at least two signals when possible. Use only facts present in the JSON.`, {
+          systemInstruction: 'You write brief, factual, dry-voiced live observations for Living Kerry (County Kerry, Ireland). Metric units only (Celsius, km/h, m). No hype, no speculation, no invented numbers.',
           temperature: 0.2,
           maxOutputTokens: 320,
           responseMimeType: 'application/json',

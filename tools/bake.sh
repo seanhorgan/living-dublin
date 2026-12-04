@@ -18,4 +18,4 @@ get https://www.transportforireland.ie/transitData/Data/GTFS_Local_Link.zip "$G/
 "$PY" tools/bake/shore.py "$G" "$OUT"
 "$PY" tools/bake/shapes.py "$G" "$OUT"
 "$PY" tools/bake/codec.py "$OUT"
-echo "Living Tralee city baked into $OUT"
+echo "Living Kerry city baked into $OUT"

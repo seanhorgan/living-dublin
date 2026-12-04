@@ -7,7 +7,7 @@ const FEEDS: [string, string, string][] = [
   ['radio-kerry', 'Radio Kerry', 'https://www.radiokerry.ie/feed'],
 ];
 
-/** Local Tralee & County Kerry journalism (Tralee Today and Radio Kerry RSS), pinned to mentioned landmarks/towns. */
+/** Local County Kerry journalism (Tralee Today and Radio Kerry RSS), pinned to mentioned landmarks/towns. */
 export default defineAdapter({
   id: 'local-news',
   intervalMs: 20 * 60e3,

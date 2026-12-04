@@ -69,9 +69,9 @@ export class App {
     this.opts = new DisplayOptions(en, this.panel);
     const btn = (id: string, icon: string, label: string, fn?: () => void, cls = '') => h('button', { class: 'ib' + (cls ? ' ' + cls : ''), id: 'b-' + id, title: label, 'aria-label': label, onclick: fn ?? (() => this.toggle(id)) }, svg(icon));
     this.root.append(
-      h('header', { class: 'mast' }, h('h1', {}, 'Living Tralee'), h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
+      h('header', { class: 'mast' }, h('h1', {}, 'Living Kerry'), h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
       h('nav', { class: 'rail', 'aria-label': 'Tools' },
-        btn('ask', I.ask, 'Ask Tralee (Gemini)  A', undefined, 'ask-hi'),
+        btn('ask', I.ask, 'Ask Kerry (Gemini)  A', undefined, 'ask-hi'),
         btn('search', I.search, 'Search  /'),
         btn('layers', I.layers, 'Layers  L'),
         btn('places', I.places, 'Places & Kerry views  P'),
@@ -345,13 +345,13 @@ export class App {
   }
   close() { this.open = ''; this.drawer.hidden = true; this.drawer.replaceChildren(); document.querySelectorAll('.ib.on').forEach((b) => b.classList.remove('on')); (document.activeElement as HTMLElement)?.blur?.(); }
 
-  // ------------------------------------------------------------ Ask Tralee (Gemini)
+  // ------------------------------------------------------------ Ask Kerry (Gemini)
   private renderAsk() {
     const modeLabel = this.geminiInfo?.enabled
       ? `${this.geminiInfo.model}${this.geminiInfo.mode === 'vertex' ? ' · Vertex AI' : ''}`
       : 'Live telemetry mode';
     const badge = h('span', { class: 'ask-badge' + (this.geminiInfo?.enabled ? '' : ' off') }, modeLabel);
-    const inp = h('input', { type: 'text', placeholder: 'Ask about Tralee weather, tides, trains, events…', 'aria-label': 'Ask Living Tralee', value: this.askLast?.q ?? '', autocomplete: 'off' }) as HTMLInputElement;
+    const inp = h('input', { type: 'text', placeholder: 'Ask about Kerry weather, tides, trains, events…', 'aria-label': 'Ask Living Kerry', value: this.askLast?.q ?? '', autocomplete: 'off' }) as HTMLInputElement;
     const submitBtn = h('button', { type: 'submit' }, 'Ask') as HTMLButtonElement;
     const searchCb = h('input', { type: 'checkbox', checked: this.askSearch, onchange: () => { this.askSearch = searchCb.checked; } }) as HTMLInputElement;
     const out = h('div', { class: 'ask-out', hidden: !this.askLast });
@@ -382,7 +382,7 @@ export class App {
         this.askLast = { q: clean, res: data };
         if (this.open === 'ask') showResult(data);
       } catch (e: any) {
-        if (this.open === 'ask') out.replaceChildren(h('p', { class: 'quiet' }, `Could not reach Ask Tralee (${e?.message ?? 'error'}).`));
+        if (this.open === 'ask') out.replaceChildren(h('p', { class: 'quiet' }, `Could not reach Ask Kerry (${e?.message ?? 'error'}).`));
       } finally {
         submitBtn.disabled = false; submitBtn.textContent = 'Ask';
       }
@@ -397,7 +397,7 @@ export class App {
     ];
 
     this.drawer.replaceChildren(
-      h('div', { class: 'dh' }, h('h2', {}, 'Ask Tralee'), badge),
+      h('div', { class: 'dh' }, h('h2', {}, 'Ask Kerry'), badge),
       h('p', { class: 'quiet' }, 'Grounded in live Met Éireann, OPW river, Marine Institute tide, Irish Rail, ADS-B, AIS, and local Kerry feeds.'),
       form,
       h('label', { class: 'ask-opt' }, searchCb, h('span', {}, 'Include Google Search grounding (when Gemini is enabled)')),
@@ -527,7 +527,7 @@ export class App {
       h('p', { class: 'quiet diag', title: 'Graphics in use' }, this.en.diag()),
       h('p', { class: 'quiet' }, 'Notifications cover Met Éireann severe weather warnings and major disruptions while this tab is open.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Controls')),
-      h('dl', { class: 'keys' }, ...([['Drag', 'Pan'], ['Right-drag', 'Rotate and tilt'], ['Scroll, pinch', 'Zoom'], ['W A S D', 'Move'], ['Q E, R F', 'Turn, tilt'], ['N', 'Face north'], ['A', 'Ask Tralee (Gemini)'], ['M', 'Ambient mode'], ['H', 'Hide interface'], ['/', 'Search']].map(([a, b]) => this.row(a, b)) as Node[])),
+      h('dl', { class: 'keys' }, ...([['Drag', 'Pan'], ['Right-drag', 'Rotate and tilt'], ['Scroll, pinch', 'Zoom'], ['W A S D', 'Move'], ['Q E, R F', 'Turn, tilt'], ['N', 'Face north'], ['A', 'Ask Kerry (Gemini)'], ['M', 'Ambient mode'], ['H', 'Hide interface'], ['/', 'Search']].map(([a, b]) => this.row(a, b)) as Node[])),
     );
   }
 
@@ -543,19 +543,19 @@ export class App {
 
   private renderAbout() {
     this.drawer.replaceChildren(
-      h('div', { class: 'dh' }, h('h2', {}, 'About Living Tralee')),
-      h('p', {}, 'A live 3D miniature of Tralee and County Kerry, Ireland: from Fenit Harbour, Banna Strand, and Blennerville Windmill across the Slieve Mish Mountains to Listowel, Kerry Airport, Killarney, and Dingle. Irish Rail trains, aircraft, Atlantic tides, Kerry rivers, and weather follow live open feeds, with optional Google Gemini synthesis and Google Maps Platform layers.'),
+      h('div', { class: 'dh' }, h('h2', {}, 'About Living Kerry')),
+      h('p', {}, 'A live 3D miniature of County Kerry, Ireland: from Fenit Harbour, Banna Strand, and Blennerville Windmill across the Slieve Mish Mountains to Listowel, Kerry Airport, Killarney, and Dingle. Irish Rail trains, aircraft, Atlantic tides, Kerry rivers, and weather follow live open feeds, with optional Google Gemini synthesis and Google Maps Platform layers.'),
       h('div', { class: 'dh' }, h('h2', {}, 'How it knows')),
       this.legend(),
       h('p', { class: 'quiet' }, 'Click anything to see its source and age. Terrain and building footprints come from open map datasets; colours, windows, and woodland canopies are stylized.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Getting around')),
-      h('p', { class: 'credits' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, twist to turn, drag two fingers up or down to tilt. Tap anything. Double-tap a vehicle to ride along.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Click anything. Double-click a vehicle to ride along. Press A for Ask Tralee (Gemini), / to search, M for ambient mode.'),
+      h('p', { class: 'credits' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, twist to turn, drag two fingers up or down to tilt. Tap anything. Double-tap a vehicle to ride along.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Click anything. Double-click a vehicle to ride along. Press A for Ask Kerry (Gemini), / to search, M for ambient mode.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Sources & credits')),
       h('p', { class: 'credits' }, 'Map & terrain: © ', this.a('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'), ', ', this.a('Overture Maps Foundation', 'https://overturemaps.org/'), ', AWS Terrain Tiles (Mapzen Terrarium). Weather & water: ', this.a('Met Éireann', 'https://www.met.ie/'), ', ', this.a('OPW WaterLevel.ie', 'https://waterlevel.ie/'), ', ', this.a('Marine Institute Ireland', 'https://www.marine.ie/'), ', ', this.a('EPA Ireland', 'https://www.beaches.ie/'), ', ', this.a('Open-Meteo', 'https://open-meteo.com/'), ', RainViewer. Transport: ', this.a('Iarnród Éireann', 'https://www.irishrail.ie/'), ', ', this.a('Transport for Ireland', 'https://www.transportforireland.ie/'), ', ', this.a('adsb.fi', 'https://adsb.fi/'), ', ', this.a('adsb.lol', 'https://adsb.lol/'), ', Open Waters AIS. Civic & culture: DHLGH National Planning, Kerry County Council, Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC. Science: ', this.a('DIAS INSN', 'https://www.insn.ie/'), ', ', this.a('iNaturalist', 'https://www.inaturalist.org/'), ', CelesTrak, RIPE NCC. AI & optional cloud layers: Google Gemini (', this.a('@google/genai', 'https://ai.google.dev/'), ') and Google Maps Platform.'),
       h('p', { class: 'credits' }, h('button', { class: 'lk', onclick: () => { this.close(); this.toggle('sources'); } }, 'All data sources and live status')),
       h('div', { class: 'dh' }, h('h2', {}, 'Open-source project')),
-      h('p', { class: 'credits' }, 'Transformed for Tralee & County Kerry from ', this.a('RealMithrandir/living-boston', 'https://github.com/RealMithrandir/living-boston'), '. Not affiliated with Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.'),
-      h('p', { class: 'credits' }, 'Source code: ', this.a('seanhorgan/living-tralee', 'https://github.com/seanhorgan/living-tralee'), '.'),
+      h('p', { class: 'credits' }, 'Transformed for County Kerry from ', this.a('RealMithrandir/living-boston', 'https://github.com/RealMithrandir/living-boston'), '. Not affiliated with Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.'),
+      h('p', { class: 'credits' }, 'Source code: ', this.a('seanhorgan/living-kerry', 'https://github.com/seanhorgan/living-kerry'), '.'),
     );
   }
 
@@ -564,9 +564,9 @@ export class App {
     if (get('met', false) || this.ambient) return;
     const go = () => { put('met', true); c.remove(); };
     const c = h('section', { class: 'card', 'aria-label': 'Welcome' },
-      h('p', {}, 'Live Tralee & County Kerry: Irish Rail, aircraft over Kerry Airport, Fenit tides, OPW rivers, and Met Éireann weather moving in real time.'),
-      h('p', { class: 'quiet' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Press A to Ask Tralee with Gemini.'),
-      h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('ask'); } }, 'Ask Tralee'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About')),
+      h('p', {}, 'Live County Kerry: Irish Rail, aircraft over Kerry Airport, Fenit tides, OPW rivers, and Met Éireann weather moving in real time.'),
+      h('p', { class: 'quiet' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Press A to Ask Kerry with Gemini.'),
+      h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('ask'); } }, 'Ask Kerry'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About')),
     );
     this.root.append(c);
     setTimeout(() => { if (c.isConnected) { c.classList.add('bye'); setTimeout(go, 900); } }, 26000);

@@ -23,7 +23,7 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | HERE Traffic Incidents | Road closures and roadworks | Set HERE_API_KEY in .env |
 | eBird Kerry hotspots | Recent and notable bird sightings at Tralee Bay, Blennerville & Kerry hotspots | Request a free key at ebird.org/api/keygen and set EBIRD_API_KEY in .env |
 | Cloudflare Radar Ireland outages | Annotated internet outages in Ireland | Set CLOUDFLARE_RADAR_TOKEN in .env |
-| Google Gemini Town Intelligence & Ask Tralee | Periodic cross-source town briefings and interactive Q&A grounded in live Kerry telemetry… | Set GEMINI_API_KEY (or GOOGLE_GENAI_USE_VERTEXAI=true and GOOGLE_CLOUD_PROJECT) in .env or Cloud Run |
+| Google Gemini Town Intelligence & Ask Kerry | Periodic cross-source town briefings and interactive Q&A grounded in live Kerry telemetry… | Set GEMINI_API_KEY (or GOOGLE_GENAI_USE_VERTEXAI=true and GOOGLE_CLOUD_PROJECT) in .env or Cloud Run |
 | AISStream WebSocket vessels | Live streaming AIS vessel fixes | Set AISSTREAM_API_KEY in .env |
 | AISHub pooled vessels | Live AIS vessels for receiver contributors | Set AISHUB_USERNAME in .env |
 | TFI GTFS-Realtime buses (Bus Éireann & Local Link Kerry) | Live GPS positions of Bus Éireann & Local Link Kerry buses | Register a free account at developer.nationaltransport.ie and set TFI_GTFSR_API_KEY in .env |

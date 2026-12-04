@@ -1,14 +1,14 @@
-# Living Tralee
+# Living Kerry
 
-**A live, three-dimensional miniature of Tralee & County Kerry, Ireland, in the browser.** Irish Rail trains, aircraft over Kerry Airport, Atlantic vessels, Fenit tides, OPW river gauges, and Met Éireann weather move in real time across a 54 x 64 km 3D terrain stretching from Banna Strand, Ballyheigue, and Listowel over Tralee Bay and the Slieve Mish Mountains to Killarney, Killorglin, and Dingle.
+**A live, three-dimensional miniature of County Kerry, Ireland, in the browser.** Irish Rail trains, aircraft over Kerry Airport, Atlantic vessels, Fenit tides, OPW river gauges, and Met Éireann weather move in real time across a 54 x 64 km 3D terrain stretching from Banna Strand, Ballyheigue, and Listowel over Tralee Bay and the Slieve Mish Mountains to Killarney, Killorglin, and Dingle.
 
-Built from the open-source architecture of [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), transformed for Tralee and County Kerry with Irish open data, **Google Gemini** (`@google/genai`), optional **Google Maps Platform** live layers, and **Google Cloud Run + Cloud Storage** deployment.
+Built from the open-source architecture of [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), transformed for County Kerry with Irish open data, **Google Gemini** (`@google/genai`), optional **Google Maps Platform** live layers, and **Google Cloud Run + Cloud Storage** deployment.
 
 ![Tralee Town Centre, Tralee Ship Canal, Blennerville, and Tralee Bay in 3D](docs/media/tralee-overview.jpg)
 
 | | |
 |---|---|
-| ![Ask Tralee grounded local intelligence drawer](docs/media/ask-tralee.jpg) | ![Fenit Harbour, Pier tide gauge, Little Samphire Lighthouse, and Tralee Bay](docs/media/fenit-harbour.jpg) |
+| ![Ask Kerry grounded local intelligence drawer](docs/media/ask-tralee.jpg) | ![Fenit Harbour, Pier tide gauge, Little Samphire Lighthouse, and Tralee Bay](docs/media/fenit-harbour.jpg) |
 
 ## What it does
 
@@ -19,7 +19,7 @@ Built from the open-source architecture of [RealMithrandir/living-boston](https:
   - **Transport & maritime:** Live Irish Rail trains on the Tralee-Farranfore-Killarney-Mallow corridor + live Casement Station (`TRLEE`) departures, live ADS-B aircraft (`adsb.fi` / `adsb.lol`) with Kerry Airport runway `08/26` inference, live AIS vessels (`Open Waters AIS`) in Tralee Bay, Dingle Harbour, and the Shannon Estuary, plus the Tarbert-Killimer Shannon Ferry schedule.
   - **Civic, culture & science:** Department of Housing Kerry County Council planning applications, Kerry County Council notices, Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC, DIAS Irish National Seismic Network, iNaturalist Kerry wildlife sightings, ISS passes, Kerry aurora alerts (`Kp >= 5.5`), and RIPEstat/IODA Irish internet telemetry.
 - **Google Gemini local intelligence (`@google/genai`).**
-  - **Ask Tralee (`A` key):** Ask natural-language questions about live Tralee & Kerry conditions (*"Weather and Fenit tide right now?"*, *"Good conditions to walk Banna Strand?"*), grounded directly in live telemetry from the server store with optional **Google Search grounding** and one-click **"Fly to ..."** camera buttons. Works via `GEMINI_API_KEY` or Vertex AI ADC (`GOOGLE_GENAI_USE_VERTEXAI=true`), with a clean local telemetry fallback when no credentials are set.
+  - **Ask Kerry (`A` key):** Ask natural-language questions about live Tralee & Kerry conditions (*"Weather and Fenit tide right now?"*, *"Good conditions to walk Banna Strand?"*), grounded directly in live telemetry from the server store with optional **Google Search grounding** and one-click **"Fly to ..."** camera buttons. Works via `GEMINI_API_KEY` or Vertex AI ADC (`GOOGLE_GENAI_USE_VERTEXAI=true`), with a clean local telemetry fallback when no credentials are set.
   - **Town Briefing Synthesizer:** Periodically synthesizes cross-source Kerry observations into the live activity feed.
 - **Optional Google Maps Platform layers (`GOOGLE_MAPS_API_KEY`).** Adds live Kerry arterial road corridor travel times (N22, N21, N69, N86, R558, Tralee Bypass via Routes API), Air Quality API, Weather API, and Tralee/Kerry Places API (New) enrichment.
 - **Also:** 48 hours of SQLite playback, 16 curated Kerry views, 19 local area boundaries, search, lighting/weather/season previews, ambient mode, and a live data-source health drawer.
@@ -29,7 +29,7 @@ Built from the open-source architecture of [RealMithrandir/living-boston](https:
 Needs Node 20 or newer (and [uv](https://docs.astral.sh/uv/) if baking the 3D tiles from scratch).
 
 ```sh
-git clone https://github.com/seanhorgan/living-tralee && cd living-tralee
+git clone https://github.com/seanhorgan/living-kerry && cd living-tralee
 npm install
 sh tools/get-city.sh     # downloads pre-baked 53 MB 3D Tralee & Kerry tiles (or run 'npm run bake' to rebuild)
 npm run build
@@ -38,7 +38,7 @@ npm start                # http://localhost:8787
 
 No keys are required to run. `npm run dev` runs the API server with hot-reload Vite frontend on `http://localhost:5173`.
 
-To enable **Google Gemini** ("Ask Tralee" and periodic town briefings) or optional **Google Maps Platform** / **TFI GTFS-Realtime** bus feeds, copy `.env.example` to `.env`:
+To enable **Google Gemini** ("Ask Kerry" and periodic town briefings) or optional **Google Maps Platform** / **TFI GTFS-Realtime** bus feeds, copy `.env.example` to `.env`:
 
 ```sh
 cp .env.example .env
@@ -48,7 +48,7 @@ cp .env.example .env
 
 ## Deploy to Google Cloud Run
 
-Living Tralee includes a ready-to-run Cloud Run + Cloud Storage deployment pipeline targeting `europe-west1` (closest EU region to Ireland) with Vertex AI ADC and GCS-mounted 3D tiles:
+Living Kerry includes a ready-to-run Cloud Run + Cloud Storage deployment pipeline targeting `europe-west1` (closest EU region to Ireland) with Vertex AI ADC and GCS-mounted 3D tiles:
 
 ```sh
 PROJECT_ID=your-gcp-project ./deploy/cloudrun.sh
@@ -71,7 +71,7 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_SOURCES.md](DATA_SOURCES.md),
 ## Controls
 
 Drag to pan, right-drag to rotate and tilt, scroll to zoom. Double-click any vehicle to follow it.
-`A` Ask Tralee (Gemini) · `/` search · `L` layers · `P` Kerry views & local areas · `T` time & playback · `M` ambient mode · `H` hide UI · `?` about
+`A` Ask Kerry (Gemini) · `/` search · `L` layers · `P` Kerry views & local areas · `T` time & playback · `M` ambient mode · `H` hide UI · `?` about
 
 ## Development & verification
 

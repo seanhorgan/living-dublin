@@ -2,7 +2,7 @@ import { defineAdapter, plain, ts } from '../../core/adapter.ts';
 import { BOUNDS, inBounds, type Entity } from '../../../../shared/model.ts';
 import { DAY, HOUR } from './_util.ts';
 
-/** Public EV charging stations across Tralee & County Kerry from OpenStreetMap (ESB ecars, EasyGo, Ionity, Tesla, Lidl). */
+/** Public EV charging stations across County Kerry from OpenStreetMap (ESB ecars, EasyGo, Ionity, Tesla, Lidl). */
 const osmEv = defineAdapter({
   id: 'kerry-ev',
   intervalMs: 12 * HOUR,

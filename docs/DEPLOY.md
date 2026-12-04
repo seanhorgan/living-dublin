@@ -1,6 +1,6 @@
-# Deploying Living Tralee
+# Deploying Living Kerry
 
-Living Tralee runs on **Google Cloud Run** (recommended, with Vertex AI Gemini Flash + Cloud Storage tile mounting) or on any Docker host.
+Living Kerry runs on **Google Cloud Run** (recommended, with Vertex AI Gemini Flash + Cloud Storage tile mounting) or on any Docker host.
 
 ## Option 1: Google Cloud Run + Cloud Storage (Recommended)
 
@@ -18,7 +18,7 @@ Living Tralee runs on **Google Cloud Run** (recommended, with Vertex AI Gemini F
    ```sh
    export PROJECT_ID=your-gcp-project
    gcloud config set project "$PROJECT_ID"
-   git clone https://github.com/seanhorgan/living-tralee.git && cd living-tralee
+   git clone https://github.com/seanhorgan/living-kerry.git && cd living-tralee
    sh tools/get-city.sh
    PROJECT_ID="$PROJECT_ID" ./deploy/cloudrun.sh
    ```
