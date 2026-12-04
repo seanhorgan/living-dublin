@@ -14,13 +14,13 @@ sibling, not a branch.
 
 Live: **https://dublin.horgan.net**
 
-![Dublin from the Liffey to the North Bull, Howth and the bay, at dawn](docs/media/dublin-overview.png)
+![Dublin city centre from the Liffey quays: Temple Bar, Trinity, the GPO and the Rotunda in 3D](docs/media/dublin-overview.png)
 
 ## What it does
 
-- **A real 3D County Dublin.** 278,688 Overture Maps buildings and 646,468 OpenStreetMap footprints on
+- **A real 3D County Dublin.** 673,493 Overture Maps buildings and 646,468 OpenStreetMap footprints on
   AWS Terrarium elevation (sea level up to the 744 m Dublin Mountains), with woodland and park canopies,
-  street lamps, 2,612 bridges, and 2,279 baked 1 km tiles across 31 named areas — Dublin City Centre,
+  street lamps, 2,612 bridges, and 1,619 building tiles across 31 named areas — Dublin City Centre,
   Clontarf, Howth, Malahide, Swords, Tallaght, Clondalkin, Lucan, Blanchardstown, Dún Laoghaire,
   Dalkey & Killiney, the mountains and the rest.
 - **Live Dublin open feeds (zero keys required).**
@@ -62,7 +62,7 @@ only if you want to re-bake the 3D tiles.
 ```sh
 git clone https://github.com/seanhorgan/living-dublin && cd living-dublin
 npm install
-sh tools/get-city.sh     # downloads the pre-baked 75 MB County Dublin tiles (or 'npm run bake' to rebuild)
+sh tools/get-city.sh     # downloads the pre-baked 113 MB County Dublin tiles (or 'npm run bake' to rebuild)
 npm run build
 npm start                # http://localhost:8787
 ```
@@ -104,7 +104,7 @@ See [docs/DEPLOY.md](docs/DEPLOY.md) for the Cloud Build, Secret Manager and Doc
  Google Maps Platform (opt)├─► adapters ─► store ─► SSE (1 Hz deltas) ─► Three.js WebGL2
                            │               ├─► rules + Gemini intel ─► live feed & /api/ask
                            │               └─► SQLite 48h history
- OSM · Overture · Terrarium · TFI GTFS ──► bake ──► 2,279 tiles ──► browser / GCS
+ OSM · Overture · Terrarium · TFI GTFS ──► bake ──► 1,619 building tiles ──► browser / GCS
 ```
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_SOURCES.md](DATA_SOURCES.md),
