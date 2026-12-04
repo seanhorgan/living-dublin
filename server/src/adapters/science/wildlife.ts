@@ -5,8 +5,8 @@ const ICON: Record<string, string> = { Aves: 'Bird', Mammalia: 'Mammal', Reptili
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /**
- * iNaturalist across Tralee Bay Nature Reserve, Slieve Mish, Banna, Killarney National Park, and Dingle.
- * Last 7 days so Kerry's rural & coastal observations stay lively year-round; obscured threatened taxa stay obscured.
+ * iNaturalist across Dublin Bay, the Bull Island, Howth Head, Phoenix Park and the Dublin Mountains.
+ * Last 7 days so Dublin's coastal & urban observations stay lively year-round; obscured threatened taxa stay obscured.
  */
 const inat = defineAdapter({
   id: 'inaturalist',
@@ -43,7 +43,7 @@ const ebird = defineAdapter({
     for (const o of [...notable, ...recent]) {
       const t = localTime(o.obsDt), key = o.locId + o.speciesCode; if (!t || o.locationPrivate || o.obsValid === false || seen.has(key) || !inBounds(o.lat, o.lng)) continue; seen.add(key);
       out.push({ id: `ebird:${key}`, kind: 'wildlife', source: 'ebird', basis: 'observed', label: o.comName, lat: o.lat, lon: o.lng, t, expires: t + 5 * 864e5, props: { group: 'Bird', species: o.sciName, count: o.howMany, place: plain(o.locName, 60), notable: rare.has(o.speciesCode) || undefined, url: `https://ebird.org/hotspot/${o.locId}` } });
-      if (rare.has(o.speciesCode) && !ev.some((x) => x.props.code === o.speciesCode)) ev.push({ id: `ebird:rare-${o.speciesCode}-${localDate(t)}`, kind: 'wildlife', source: 'ebird', title: `Rare bird in Kerry: ${o.comName} at ${plain(o.locName, 50)}`, lat: o.lat, lon: o.lng, place: plain(o.locName, 60), t, severity: 1, basis: 'observed', expires: t + 3 * 864e5, url: `https://ebird.org/hotspot/${o.locId}`, props: { code: o.speciesCode, species: o.sciName } });
+      if (rare.has(o.speciesCode) && !ev.some((x) => x.props.code === o.speciesCode)) ev.push({ id: `ebird:rare-${o.speciesCode}-${localDate(t)}`, kind: 'wildlife', source: 'ebird', title: `Rare bird in Dublin: ${o.comName} at ${plain(o.locName, 50)}`, lat: o.lat, lon: o.lng, place: plain(o.locName, 60), t, severity: 1, basis: 'observed', expires: t + 3 * 864e5, url: `https://ebird.org/hotspot/${o.locId}`, props: { code: o.speciesCode, species: o.sciName } });
     }
     ctx.setEntities(out.slice(0, 300)); ctx.setEvents(ev.slice(0, 30));
   },

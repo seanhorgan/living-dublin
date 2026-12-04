@@ -46,12 +46,12 @@ const cloudflare = defineAdapter({
   },
 });
 
-/** Irish academic & telecom backbones (HEAnet serving MTU Kerry, Eir, Vodafone Ireland, INEX). */
+/** Irish academic & telecom backbones (HEAnet serving MTU Dublin, Eir, Vodafone Ireland, INEX). */
 const bgp = defineAdapter({
   id: 'ripestat-bgp',
   intervalMs: 60 * 60e3,
   async poll(ctx) {
-    const AS: Record<string, string> = { AS1213: 'HEAnet (MTU Kerry)', AS5466: 'Eir', AS15502: 'Vodafone Ireland', AS2128: 'INEX' }, out: object[] = [], ev: CityEvent[] = []; let t = 0;
+    const AS: Record<string, string> = { AS1213: 'HEAnet (MTU Dublin)', AS5466: 'Eir', AS15502: 'Vodafone Ireland', AS2128: 'INEX' }, out: object[] = [], ev: CityEvent[] = []; let t = 0;
     for (const [as, name] of Object.entries(AS)) {
       const d = (await ctx.json(`https://stat.ripe.net/data/routing-status/data.json?resource=${as}`, { timeoutMs: 45000 })).data, v = d.visibility?.v4, q = ts(d.query_time + 'Z') ?? Date.now(); t = Math.max(t, q);
       const share = v?.total_ris_peers ? v.ris_peers_seeing / v.total_ris_peers : undefined;
@@ -84,7 +84,7 @@ const cityWeb = defineAdapter({
       const a = c.attrs, t = ts(a.closed_at), s = +a.min_lat, n = +a.max_lat, w = +a.min_lon, e = +a.max_lon;
       if (!t || Date.now() - t > 48 * 36e5 || !(n - s < 0.25 && e - w < 0.35) || !inBounds((s + n) / 2, (w + e) / 2)) continue;
       const note = redact(plain(xmlAll(c.inner, 'tag').find((g) => g.attrs.k === 'comment')?.attrs.v, 120)), k = +a.changes_count;
-      ev.push({ id: 'osm-changesets:' + a.id, kind: 'other', source: 'osm-changesets', title: `OpenStreetMap edited in Kerry: ${k} change${k === 1 ? '' : 's'}`, detail: note || undefined, lat: Math.round(((s + n) / 2) * 1e4) / 1e4, lon: Math.round(((w + e) / 2) * 1e4) / 1e4, t, severity: 0, basis: 'observed', url: `https://www.openstreetmap.org/changeset/${a.id}`, expires: t + 48 * 36e5, props: { layer: 'web', changes: k } });
+      ev.push({ id: 'osm-changesets:' + a.id, kind: 'other', source: 'osm-changesets', title: `OpenStreetMap edited in Dublin: ${k} change${k === 1 ? '' : 's'}`, detail: note || undefined, lat: Math.round(((s + n) / 2) * 1e4) / 1e4, lon: Math.round(((w + e) / 2) * 1e4) / 1e4, t, severity: 0, basis: 'observed', url: `https://www.openstreetmap.org/changeset/${a.id}`, expires: t + 48 * 36e5, props: { layer: 'web', changes: k } });
     }
     ctx.setEvents(ev.slice(0, 60));
   },

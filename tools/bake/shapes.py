@@ -1,4 +1,4 @@
-"""Transit geometry with elevation from TFI GTFS (Irish Rail, Bus Eireann, Local Link Kerry) -> city/shapes.json"""
+"""Transit geometry with elevation from TFI GTFS (Irish Rail, Bus Eireann, Local Link Dublin) -> city/shapes.json"""
 import sys, os, json, csv, io, zipfile, gzip, collections, numpy as np, shapely
 from shapely.geometry import box
 from scipy import ndimage
@@ -75,7 +75,7 @@ def load_gtfs(zip_path, default_color, mode):
                     m = max(2, int(g.length / 40) + 1)
                     p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))
                     yy = ndimage.gaussian_filter1d(height(p[:, 0], p[:, 1]) + 0.4, 1.5, mode='nearest')
-                    R = rail.setdefault('IR-Kerry', dict(color=default_color, name='Irish Rail (Tralee – Killarney – Mallow)', type='commuter', lines=[]))
+                    R = rail.setdefault('IR-Dublin', dict(color=default_color, name='Irish Rail (Dublin)', type='commuter', lines=[]))
                     R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, np.zeros(len(p), int)) for val in row])
                 else:
                     coords = shapely.get_coordinates(g)
@@ -88,9 +88,9 @@ load_gtfs(GEO + '/misc/gtfs_irish_rail.zip', '#00843d', 'rail')
 load_gtfs(GEO + '/misc/gtfs_bus_eireann.zip', '#d9272e', 'bus')
 load_gtfs(GEO + '/misc/gtfs_local_link.zip', '#2e8b57', 'bus')
 
-# Ensure Tralee-Killarney-Farranfore rail line exists even if GTFS rail had a different shape
+# Ensure the Dublin rail network exists even if GTFS rail had a different shape
 if not rail:
-    rail['IR-Kerry'] = dict(color='#00843d', name='Irish Rail (Tralee – Killarney)', type='commuter', lines=[])
+    rail['IR-Dublin'] = dict(color='#00843d', name='Irish Rail (Dublin)', type='commuter', lines=[])
 
 json.dump(dict(rail=rail, bus=bus), open(OUT + '/shapes.json', 'w'), separators=(',', ':'))
 print('shapes baked:', len(rail), 'rail routes,', len(bus), 'bus routes', flush=True)

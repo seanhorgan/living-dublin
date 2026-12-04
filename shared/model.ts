@@ -167,8 +167,9 @@ export interface Delta {
   health?: SourceHealth[];
 }
 
-/** Tralee & Mid/North Kerry: Tralee Bay, Fenit, Banna, Ballyheigue, Listowel, Castleisland, Kerry Airport, Killorglin, Killarney & Dingle. */
-export const BOUNDS = { south: 52.03, west: -10.30, north: 52.52, east: -9.35 } as const;
-export const CENTER = { lat: 52.2713, lon: -9.7016 } as const;
+/** County Dublin: Dublin Bay and Howth in the east, Balbriggan and Lambay to the north, the Liffey valley
+ *  and Lucan/Clondalkin to the west, and the Dublin Mountains down to Kippure in the south. */
+export const BOUNDS = { south: 53.17, west: -6.58, north: 53.63, east: -5.95 } as const;
+export const CENTER = { lat: 53.3498, lon: -6.2603 } as const;
 export const inBounds = (lat: number, lon: number, pad = 0) =>
   lat >= BOUNDS.south - pad && lat <= BOUNDS.north + pad && lon >= BOUNDS.west - pad && lon <= BOUNDS.east + pad;

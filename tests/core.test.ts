@@ -12,7 +12,7 @@ const ent = (id: string, o: Partial<Entity> = {}): Entity => ({ id, kind: 'bus',
 const evt = (id: string, o: Partial<CityEvent> = {}): CityEvent => ({ id, kind: 'development', source: 's', title: id, t: 1, severity: 0, basis: 'observed', props: {}, ...o });
 
 describe('helpers', () => {
-  it('parses times in Tralee (Europe/Dublin) across GMT and IST', () => {
+  it('parses times in Dublin (Europe/Dublin) across GMT and IST', () => {
     expect(localTime('2026-12-03 19:05')).toBe(Date.parse('2026-12-03T19:05:00Z'));
     expect(localTime('2026-07-04T21:30:00')).toBe(Date.parse('2026-07-04T21:30:00+01:00'));
     expect(ts(1796069521)).toBe(1796069521000); expect(ts('nope')).toBeUndefined();
@@ -30,7 +30,7 @@ describe('helpers', () => {
 });
 
 describe('spatial index', () => {
-  it('matches brute force across Tralee cell borders and after moves', () => {
+  it('matches brute force across Dublin cell borders and after moves', () => {
     const g = new GridIndex<string>(), pts: [string, number, number][] = [];
     for (let i = 0; i < 400; i++) {
       const p: [string, number, number] = ['p' + i, 52.22 + Math.random() * 0.1, -9.76 + Math.random() * 0.12];
@@ -108,11 +108,11 @@ describe('history', () => {
 
 describe('outbound privacy', () => {
   it('reads an empty answer as empty', async () => { const srv = createServer((_q, r) => void r.writeHead(204).end()); await new Promise<void>((f) => srv.listen(0, f)); const s = await new Http(new AbortController().signal).text(`http://localhost:${(srv.address() as any).port}/`); srv.close(); expect(s).toBe(''); });
-  it('identifies generically', async () => { let ua = ''; const srv = createServer((q, r) => { ua = String(q.headers['user-agent']); r.end('ok'); }); await new Promise<void>((f) => srv.listen(0, f)); await new Http(new AbortController().signal).text(`http://localhost:${(srv.address() as any).port}/`); srv.close(); expect(ua).not.toMatch(/boston|tralee|bosmap|@/i); });
+  it('identifies generically', async () => { let ua = ''; const srv = createServer((q, r) => { ua = String(q.headers['user-agent']); r.end('ok'); }); await new Promise<void>((f) => srv.listen(0, f)); await new Http(new AbortController().signal).text(`http://localhost:${(srv.address() as any).port}/`); srv.close(); expect(ua).not.toMatch(/boston|dublin|bosmap|@/i); });
   it('has no legacy Boston or project names in any adapter', async () => {
     const { readdirSync, readFileSync } = await import('node:fs'), { ROOT } = await import('../server/src/core/load.ts');
     const d = ROOT + 'server/src/adapters/';
-    const bad = (readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).filter((f) => /living[- ]?boston|living[- ]?tralee|bosmap/i.test(readFileSync(d + f, 'utf8')));
+    const bad = (readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).filter((f) => /living[- ]?boston|living[- ]?dublin|bosmap/i.test(readFileSync(d + f, 'utf8')));
     expect(bad).toEqual([]);
   });
 });

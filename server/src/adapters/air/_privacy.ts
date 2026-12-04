@@ -37,7 +37,7 @@ export function withhold(a: Ac): string | undefined {
 
 /** Airline callsign (RYR123, EIN104), as opposed to a registration. */
 export const AIRLINE = /^([A-Z]{3})(\d{1,4}[A-Z]{0,2})$/;
-/** Scheduled and cargo carriers flying into Kerry/Shannon/Cork or overhead on North Atlantic tracks. */
+/** Scheduled and cargo carriers flying into Dublin/Shannon/Cork or overhead on North Atlantic tracks. */
 export const CARRIERS = new Set(('RYR RUK RYS EIN EAI CLG BAW EZY EJU EZS EXS TOM AFR KLM DLH SWR AUA BEL IBE VLG TAP SAS FIN LOT ITY ' +
   'WZZ WMT NJE VJT TUI LOG BEE DAL UAL AAL JBU ACA TSC WJA VIR ICE THY UAE QTR ETD FDX UPS BCS DHL CLX GEC TAY GTI').split(' '));
 

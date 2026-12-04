@@ -2,8 +2,8 @@ import { defineAdapter, localDate, localTime } from '../../core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
 
 /**
- * Shannon Ferry (Tarbert, Co. Kerry ↔ Killimer, Co. Clare): scheduled hourly/half-hourly estuary sailings connecting
- * North Kerry to West Clare. Marked truthfully as `scheduled`.
+ * Shannon Ferry (Tarbert, Co. Dublin ↔ Killimer, Co. Clare): scheduled hourly/half-hourly estuary sailings connecting
+ * North Dublin to West Clare. Marked truthfully as `scheduled`.
  */
 export default defineAdapter({
   id: 'shannon-ferry',
@@ -19,8 +19,8 @@ export default defineAdapter({
       ev.push({
         id: `shannon-ferry:tarbert-${dep}`, kind: 'port-call', source: 'shannon-ferry', basis: 'scheduled', severity: 0,
         title: `Shannon Ferry sailing from Tarbert to Killimer (${String(h).padStart(2, '0')}:30)`,
-        detail: '20-minute roll-on/roll-off crossing across the Shannon Estuary between Tarbert (Co. Kerry) and Killimer (Co. Clare). Check Shannon Ferries for live weather updates.',
-        lat: 52.5734, lon: -9.3652, place: 'Tarbert Ferry Terminal, Co. Kerry',
+        detail: '20-minute roll-on/roll-off crossing across the Shannon Estuary between Tarbert (Co. Dublin) and Killimer (Co. Clare). Check Shannon Ferries for live weather updates.',
+        lat: 52.5734, lon: -9.3652, place: 'Tarbert Ferry Terminal, Co. Dublin',
         t: localTime(day + ' 00:00')!, start: dep, end: dep + 20 * 60e3, expires: dep + 30 * 60e3,
         url: 'https://www.shannonferries.com/timetables/', props: { route: 'Tarbert – Killimer' },
       });

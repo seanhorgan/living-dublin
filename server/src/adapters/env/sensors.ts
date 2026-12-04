@@ -2,7 +2,7 @@ import { defineAdapter, ts } from '../../core/adapter.ts';
 import { BOUNDS, CENTER, inBounds, type Entity } from '../../../../shared/model.ts';
 import { readings } from './_readings.ts';
 
-/** Sensor.Community citizen fine-particle sensors in County Kerry & surrounding Munster. */
+/** Sensor.Community citizen fine-particle sensors in County Dublin & surrounding Munster. */
 const sensorCommunity = defineAdapter({
   id: 'sensor-community',
   intervalMs: 10 * 60e3,
@@ -27,7 +27,7 @@ const sensorCommunity = defineAdapter({
   },
 });
 
-/** OpenAQ air quality monitors in Kerry & SW Ireland (EPA Ireland stations via OpenAQ v3, free key at openaq.org). */
+/** OpenAQ air quality monitors in Dublin & SW Ireland (EPA Ireland stations via OpenAQ v3, free key at openaq.org). */
 const openaq = defineAdapter({
   id: 'openaq',
   intervalMs: 20 * 60e3,

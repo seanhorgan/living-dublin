@@ -2,8 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { MPS_PER_KNOT, type AdapterContext } from '../../core/adapter.ts';
 import type { Entity } from '../../../../shared/model.ts';
 
-/** Tralee Bay, Fenit Harbour, Brandon Bay, Dingle Bay, and the Shannon Estuary: [south, west, north, east] */
-export const SEA = [51.95, -10.80, 52.68, -9.20] as const;
+/** Dublin Bay, Dublin Port, the Howth approaches and the southern Irish Sea: [south, west, north, east] */
+export const SEA = [53.10, -6.60, 53.75, -5.60] as const;
 
 export interface Static { name?: string; type?: number; length?: number; beam?: number; dest?: string; call?: string; imo?: number; draught?: number; t?: number }
 export interface Fix { mmsi: string; lat: number; lon: number; sog?: number; cog?: number; hdg?: number; nav?: number; t: number }

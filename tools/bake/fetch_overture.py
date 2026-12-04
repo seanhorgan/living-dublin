@@ -1,4 +1,4 @@
-"""Clip the newest Overture Maps release (buildings, water) to Tralee & Mid/North Kerry."""
+"""Clip the newest Overture Maps release (buildings, water) to Dublin & Mid/North Dublin."""
 import sys, re, urllib.request, duckdb
 out = sys.argv[1]
 x = urllib.request.urlopen('https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/', timeout=60).read().decode()

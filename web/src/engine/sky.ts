@@ -44,7 +44,7 @@ export function applySky(ms: number, w: WeatherLike, season: { leaf: number; aut
   U.uWave.value = Math.min(1, (w.windMps ?? 3) / 13); const wd = ((w.windDir ?? 230) + 180) * R; U.uWind.value.set(Math.sin(wd), -Math.cos(wd));
   return { alt: a, night: U.uNight.value, sunAlt: a, phase };
 }
-/** Phenology for Kerry's Atlantic maritime climate (milder emerald winter grass, April leaf-out, November bare canopy). */
+/** Phenology for Dublin's Atlantic maritime climate (milder emerald winter grass, April leaf-out, November bare canopy). */
 export function phenology(ms: number) {
   const d = new Date(ms), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;
   const out = S(96, 130, doy), fall = 1 - S(296, 336, doy);

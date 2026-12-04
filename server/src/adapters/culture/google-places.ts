@@ -2,7 +2,7 @@ import { defineAdapter, HttpError, plain } from '../../core/adapter.ts';
 import { CENTER, inBounds, type Entity } from '../../../../shared/model.ts';
 
 /**
- * Optional Google Maps Platform Places API (New) adapter: discovers live open cultural, civic & coastal places around Tralee.
+ * Optional Google Maps Platform Places API (New) adapter: discovers live open cultural, civic & coastal places around Dublin.
  * Dormant until GOOGLE_MAPS_API_KEY is supplied. Strictly obeys GMP ToS:
  * - Zero persistent caching in SQLite (live in-memory store only).
  * - Minimal X-Goog-FieldMask; halts on HTTP 400/403/429.

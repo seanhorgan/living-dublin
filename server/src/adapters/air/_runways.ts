@@ -1,10 +1,12 @@
 import { bearing, distM } from '../../core/adapter.ts';
 
-/** Active runway ends at Kerry Airport, Farranfore (EIKY, OurAirports public domain): ident, threshold lat, lon. */
+/** Active runway ends at Dublin Airport (EIDW, OurAirports public domain): ident, threshold lat, lon. */
 const PAIRS: [string, number, number, string, number, number][] = [
-  ['08', 52.1780014, -9.5376301, '26', 52.1837997, -9.5099401],
+  ['10L', 53.43716, -6.28062, '28R', 53.43520, -6.24496],
+  ['10R', 53.42243, -6.29007, '28L', 53.42030, -6.25058],
+  ['16', 53.43700, -6.26198, '34', 53.41990, -6.24959],
 ];
-export const EIKY = { lat: 52.1809, lon: -9.5238 };
+export const EIDW = { lat: 53.4213, lon: -6.2701 };
 export interface RunwayEnd { id: string; lat: number; lon: number; hdg: number; len: number }
 export const RUNWAYS: RunwayEnd[] = PAIRS.flatMap(([a, alat, alon, b, blat, blon]) => {
   const len = distM(alat, alon, blat, blon);
@@ -12,7 +14,7 @@ export const RUNWAYS: RunwayEnd[] = PAIRS.flatMap(([a, alat, alon, b, blat, blon
 });
 
 export interface Fix { lat: number; lon: number; alt: number; track: number; gs: number; vr: number }
-/** Which runway at Kerry Airport, if any, this low fix is approaching or departing. */
+/** Which runway at Dublin Airport, if any, this low fix is approaching or departing. */
 export function classify(f: Fix): { op: 'arr' | 'dep'; rwy: string } | undefined {
   if (f.alt > 1200 || f.gs < 40) return;
   let best: { op: 'arr' | 'dep'; rwy: string; score: number } | undefined;
@@ -30,7 +32,7 @@ export function classify(f: Fix): { op: 'arr' | 'dep'; rwy: string } | undefined
   return best && { op: best.op, rwy: best.rwy };
 }
 
-/** Rolling record of runway use at EIKY; counts once two fixes agree. */
+/** Rolling record of runway use at EIDW; counts once two fixes agree. */
 export class RunwayLog {
   private seen = new Map<string, { t: number; n: number; op: 'arr' | 'dep'; rwy: string }>();
   add(hex: string, op: 'arr' | 'dep', rwy: string, t: number) {

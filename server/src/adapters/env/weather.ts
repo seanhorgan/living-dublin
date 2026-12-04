@@ -2,8 +2,8 @@ import { defineAdapter, ts, localDate, localTime, MPS_PER_KNOT } from '../../cor
 import { CENTER } from '../../../../shared/model.ts';
 
 const OM = `https://api.open-meteo.com/v1/forecast?latitude=${CENTER.lat}&longitude=${CENTER.lon}&wind_speed_unit=ms&timeformat=unixtime&timezone=Europe%2FDublin`;
-const MET_VALENTIA = 'https://prodapi.metweb.ie/observations/valentia/today';
-const AWC_KERRY = 'https://aviationweather.gov/api/data/metar?ids=EIKY,EINN&format=json';
+const MET_DUBLIN = 'https://prodapi.metweb.ie/observations/phoenix-park/today';
+const AWC_DUBLIN = 'https://aviationweather.gov/api/data/metar?ids=EIDW,EINN&format=json';
 type Wx = 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'sleet' | 'thunder';
 
 /** WMO weather code (Open-Meteo) → our condition. */
@@ -36,7 +36,7 @@ function fromMet(arr: any): Obs | undefined {
   const wx: Wx | undefined = /thunder/i.test(desc) ? 'thunder' : /sleet|hail|freezing/i.test(desc) ? 'sleet' : /snow/i.test(desc) ? 'snow' : /rain|drizzle|shower/i.test(desc) ? 'rain' : /fog|mist/i.test(desc) ? 'fog' : /cloud|overcast/i.test(desc) ? 'cloudy' : /clear|fair|sun/i.test(desc) ? 'clear' : undefined;
   const wspd = num(x.windSpeed), gust = num(x.windGust);
   return {
-    t, from: 'met', station: `Met Éireann ${x.name || 'Valentia Observatory'}`,
+    t, from: 'met', station: `Met Éireann ${x.name || 'Phoenix Park'}`,
     tempC: num(x.temperature), humidity: num(x.humidity),
     windMps: wspd !== undefined ? wspd / 3.6 : undefined,
     gustMps: gust !== undefined ? gust / 3.6 : undefined,
@@ -48,7 +48,7 @@ function fromMet(arr: any): Obs | undefined {
 
 function fromMetar(list: any): Obs | undefined {
   if (!Array.isArray(list)) return undefined;
-  const m = list.find((x: any) => x.icaoId === 'EIKY') ?? list[0];
+  const m = list.find((x: any) => x.icaoId === 'EIDW') ?? list[0];
   const t = ts(m?.obsTime); if (!t) return undefined;
   const w = String(m.wxString ?? '').split(/\s+/).filter((x) => x && !x.startsWith('VC')), has = (re: RegExp) => w.some((x) => re.test(x));
   const wx: Wx | undefined = has(/TS/) ? 'thunder' : has(/PL|FZRA|FZDZ|GS|GR/) || (has(/RA/) && has(/SN/)) ? 'sleet' : has(/SN|SG/) ? 'snow' : has(/RA|DZ|UP/) ? 'rain' : has(/FG|BR/) ? 'fog' : undefined;
@@ -77,12 +77,12 @@ const weather = defineAdapter({
   staleAfterMs: 40 * 60e3,
   async poll(ctx) {
     const [a, b, c] = await Promise.allSettled([
-      ctx.json(MET_VALENTIA),
-      ctx.json(AWC_KERRY),
+      ctx.json(MET_DUBLIN),
+      ctx.json(AWC_DUBLIN),
       ctx.json(OM + '&current=temperature_2m,apparent_temperature,dew_point_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,snowfall,snow_depth,weather_code,is_day'),
     ]);
     const obsList = [b.status === 'fulfilled' ? fromMetar(b.value) : undefined, a.status === 'fulfilled' ? fromMet(a.value) : undefined]
-      .filter((o): o is Obs => !!o && Date.now() - o.t < 150 * 60e3).sort((x, y) => (x.station.startsWith('EIKY') ? -1 : 0) - (y.station.startsWith('EIKY') ? -1 : 0) || y.t - x.t);
+      .filter((o): o is Obs => !!o && Date.now() - o.t < 150 * 60e3).sort((x, y) => (x.station.startsWith('EIDW') ? -1 : 0) - (y.station.startsWith('EIDW') ? -1 : 0) || y.t - x.t);
     const o = obsList[0], met = obsList.find((x) => x.from === 'met'), om = c.status === 'fulfilled' ? c.value?.current : undefined;
     if (!o && !om) throw (c as PromiseRejectedResult).reason ?? new Error('no current weather from any source');
     const per = om ? 3600 / (om.interval || 900) : 0, pct = (v: any) => (num(v) !== undefined ? num(v)! / 100 : undefined);
@@ -104,7 +104,7 @@ const weather = defineAdapter({
       snowMmH: r(sn !== undefined ? sn * 10 * per : undefined, 2), snowDepthM: r(depth, 3),
       text: met?.text ?? o?.text, isDay: om ? om.is_day === 1 : undefined,
       wx: o?.wx ?? met?.wx ?? (om ? wmo(om.weather_code, cloud ?? 0) : cloud !== undefined && cloud >= 0.5 ? 'cloudy' : 'clear'),
-      sources: [o?.station, met && met !== o ? met.station : undefined, om ? 'Open-Meteo Tralee' : undefined].filter(Boolean),
+      sources: [o?.station, met && met !== o ? met.station : undefined, om ? 'Open-Meteo Dublin' : undefined].filter(Boolean),
     }), o?.t ?? ts(om.time)!, o ? 'observed' : 'estimated');
   },
 });
@@ -134,18 +134,18 @@ const forecast = defineAdapter({
   },
 });
 
-/** Met Éireann 1991–2020 monthly climate normals for Kerry (Valentia Observatory) for anomaly checks. */
-const KERRY_NORMALS: [number, number, number][] = [
-  [9.8, 4.7, 174], [9.8, 4.5, 134], [11.0, 5.2, 124], [12.7, 6.2, 100], [15.0, 8.3, 104], [17.1, 10.9, 108],
-  [18.3, 12.6, 114], [18.4, 12.5, 126], [17.1, 11.1, 128], [14.4, 8.9, 165], [11.8, 6.6, 178], [10.3, 5.2, 175],
+/** Met Éireann 1991–2020 monthly climate normals for Dublin Airport (mean daily max, mean daily min, mm). */
+const DUBLIN_NORMALS: [number, number, number][] = [
+  [8.6, 2.9, 63], [9.0, 3.0, 50], [10.7, 4.0, 51], [12.8, 5.3, 46], [15.5, 7.6, 50], [18.1, 10.3, 55],
+  [19.8, 12.0, 55], [19.5, 11.8, 65], [17.4, 10.2, 58], [14.3, 7.8, 70], [11.0, 5.2, 74], [8.8, 3.4, 66],
 ];
 const normals = defineAdapter({
   id: 'climate-normals',
   intervalMs: 12 * 3600e3,
   async poll(ctx) {
     const day = localDate(), m = +day.slice(5, 7) - 1;
-    const [highC, lowC, precipMonthMm] = KERRY_NORMALS[m] ?? KERRY_NORMALS[0];
-    ctx.env('normals', { date: day, station: 'Met Éireann Kerry (Valentia 1991–2020 normal)', highC, lowC, precipMm: +(precipMonthMm / 30).toFixed(1) }, localTime(day + ' 00:00')!, 'historical');
+    const [highC, lowC, precipMonthMm] = DUBLIN_NORMALS[m] ?? DUBLIN_NORMALS[0];
+    ctx.env('normals', { date: day, station: 'Met Éireann Dublin Airport (1991–2020 normal)', highC, lowC, precipMm: +(precipMonthMm / 30).toFixed(1) }, localTime(day + ' 00:00')!, 'historical');
   },
 });
 
@@ -156,13 +156,13 @@ const air = defineAdapter({
     const d = await ctx.json(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CENTER.lat}&longitude=${CENTER.lon}&timeformat=unixtime&current=european_aqi,us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,carbon_monoxide,aerosol_optical_depth,dust,uv_index,uv_index_clear_sky&hourly=uv_index&forecast_days=1&timezone=Europe%2FDublin`);
     const c = d.current, eaqi = c.european_aqi ?? c.us_aqi ?? 0;
     const cat = (a: number) => ['Good', 'Fair', 'Moderate', 'Poor', 'Very poor', 'Extremely poor'][a <= 20 ? 0 : a <= 40 ? 1 : a <= 60 ? 2 : a <= 80 ? 3 : a <= 100 ? 4 : 5];
-    ctx.env('air', clean({ aqi: eaqi, usAqi: c.us_aqi, category: cat(eaqi), pm25: c.pm2_5, pm10: c.pm10, ozone: c.ozone, no2: c.nitrogen_dioxide, dust: c.dust, aod: c.aerosol_optical_depth, unit: 'µg/m³', sources: ['Copernicus CAMS via Open-Meteo (Tralee)'] }), c.time * 1000, 'estimated');
+    ctx.env('air', clean({ aqi: eaqi, usAqi: c.us_aqi, category: cat(eaqi), pm25: c.pm2_5, pm10: c.pm10, ozone: c.ozone, no2: c.nitrogen_dioxide, dust: c.dust, aod: c.aerosol_optical_depth, unit: 'µg/m³', sources: ['Copernicus CAMS via Open-Meteo (Dublin)'] }), c.time * 1000, 'estimated');
     const max = Math.max(...(d.hourly?.uv_index ?? []).filter((v: any) => v != null));
     ctx.env('uv', clean({ uv: c.uv_index, clearSky: c.uv_index_clear_sky, maxToday: Number.isFinite(max) ? max : undefined, source: 'CAMS model via Open-Meteo' }), c.time * 1000, 'estimated');
   },
 });
 
-/** Precipitation radar over Kerry & SW Ireland via RainViewer global composite tiles (single z6 tile covering Ireland). */
+/** Precipitation radar over Dublin & SW Ireland via RainViewer global composite tiles (single z6 tile covering Ireland). */
 const radar = defineAdapter({
   id: 'radar',
   intervalMs: 5 * 60e3,
@@ -172,7 +172,7 @@ const radar = defineAdapter({
     const past: { time: number; path: string }[] = d?.radar?.past ?? [];
     const last = past.at(-1);
     if (!last || !d.host) throw new Error('no RainViewer radar frames');
-    // Web Mercator tile z=6, x=30, y=21 covers -11.25.. -5.625 lon, 50.736.. 54.162 lat (all of Munster & Kerry!)
+    // Web Mercator tile z=6, x=30, y=21 covers -11.25.. -5.625 lon, 50.736.. 54.162 lat (all of Munster & Dublin!)
     const Z = 6, X = 30, Y = 21;
     const tileUrl = (path: string) => `${d.host}${path}/512/${Z}/${X}/${Y}/2/1_1.png`;
     const bounds = { west: -11.25, south: 50.736455, east: -5.625, north: 54.162434 };

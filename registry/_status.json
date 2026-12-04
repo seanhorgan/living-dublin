@@ -3,7 +3,7 @@
  "sources": [
   {
    "id": "aircraft",
-   "name": "ADS-B aircraft over Kerry & Atlantic approaches",
+   "name": "ADS-B aircraft over Dublin & Atlantic approaches",
    "provider": "adsb.fi / adsb.lol community receivers",
    "class": "live",
    "status": "integrated",
@@ -18,8 +18,8 @@
    "error": null
   },
   {
-   "id": "kerry-metar",
-   "name": "Kerry Airport (EIKY) METAR",
+   "id": "dublin-metar",
+   "name": "Dublin Airport (EIKY) METAR",
    "provider": "NOAA Aviation Weather Center / Met Éireann",
    "class": "near-real-time",
    "status": "integrated",
@@ -114,8 +114,8 @@
    "error": null
   },
   {
-   "id": "kerry-planning",
-   "name": "Kerry County Council planning applications",
+   "id": "dublin-planning",
+   "name": "Dublin County Council planning applications",
    "provider": "Department of Housing, Local Government and Heritage (Ireland)",
    "class": "near-real-time",
    "status": "integrated",
@@ -130,9 +130,9 @@
    "error": null
   },
   {
-   "id": "kerry-coco",
-   "name": "Kerry County Council notices",
-   "provider": "Kerry County Council",
+   "id": "dublin-coco",
+   "name": "Dublin County Council notices",
+   "provider": "Dublin County Council",
    "class": "near-real-time",
    "status": "integrated",
    "state": "ok",
@@ -147,7 +147,7 @@
   },
   {
    "id": "venues",
-   "name": "Tralee & Kerry landmarks and venues",
+   "name": "Dublin & Dublin landmarks and venues",
    "provider": "Curated from OpenStreetMap",
    "class": "static",
    "status": "integrated",
@@ -178,9 +178,9 @@
    "error": null
   },
   {
-   "id": "kerry-sports",
-   "name": "Kerry GAA & Kerry FC",
-   "provider": "Kerry GAA / Kerry FC",
+   "id": "dublin-sports",
+   "name": "Dublin GAA & Dublin FC",
+   "provider": "Dublin GAA / Dublin FC",
    "class": "near-real-time",
    "status": "integrated",
    "state": "ok",
@@ -195,8 +195,8 @@
   },
   {
    "id": "local-news",
-   "name": "Tralee Today, Radio Kerry & Killarney Advertiser",
-   "provider": "Tralee Today / Radio Kerry / Killarney Advertiser",
+   "name": "Dublin Today, Radio Dublin & Killarney Advertiser",
+   "provider": "Dublin Today / Radio Dublin / Killarney Advertiser",
    "class": "near-real-time",
    "status": "integrated",
    "state": "ok",
@@ -211,7 +211,7 @@
   },
   {
    "id": "ticketmaster",
-   "name": "Ticketmaster Ireland (Kerry venues)",
+   "name": "Ticketmaster Ireland (Dublin venues)",
    "provider": "Ticketmaster Discovery API",
    "class": "scheduled",
    "status": "needs-key",
@@ -242,9 +242,9 @@
    "error": null
   },
   {
-   "id": "kerry-gaa",
-   "name": "Kerry GAA fixtures & results",
-   "provider": "Kerry County Board (kerrygaa.ie)",
+   "id": "dublin-gaa",
+   "name": "Dublin GAA fixtures & results",
+   "provider": "Dublin County Board (dublingaa.ie)",
    "class": "near-real-time",
    "status": "integrated",
    "state": "ok",
@@ -258,7 +258,7 @@
    "error": null
   },
   {
-   "id": "kerry-clubs",
+   "id": "dublin-clubs",
    "name": "Austin Stacks GAA club news",
    "provider": "Austin Stacks (austinstacks.ie)",
    "class": "near-real-time",
@@ -307,7 +307,7 @@
   },
   {
    "id": "weather-forecast",
-   "name": "Tralee 48-hour weather forecast",
+   "name": "Dublin 48-hour weather forecast",
    "provider": "Open-Meteo",
    "class": "near-real-time",
    "status": "integrated",
@@ -323,7 +323,7 @@
   },
   {
    "id": "climate-normals",
-   "name": "Kerry 1991–2020 climate normals",
+   "name": "Dublin 1991–2020 climate normals",
    "provider": "Met Éireann (Valentia Observatory)",
    "class": "historical",
    "status": "integrated",
@@ -355,7 +355,7 @@
   },
   {
    "id": "air-quality",
-   "name": "Tralee air quality & UV (CAMS)",
+   "name": "Dublin air quality & UV (CAMS)",
    "provider": "Copernicus CAMS via Open-Meteo",
    "class": "near-real-time",
    "status": "integrated",
@@ -403,7 +403,7 @@
   },
   {
    "id": "opw-water",
-   "name": "OPW Kerry river & estuarine gauges",
+   "name": "OPW Dublin river & estuarine gauges",
    "provider": "Office of Public Works (OPW Ireland)",
    "class": "live",
    "status": "integrated",
@@ -419,7 +419,7 @@
   },
   {
    "id": "epa-bathing-water",
-   "name": "EPA Ireland Kerry bathing water quality",
+   "name": "EPA Ireland Dublin bathing water quality",
    "provider": "Environmental Protection Agency (EPA Ireland)",
    "class": "historical",
    "status": "integrated",
@@ -498,8 +498,8 @@
    "error": null
   },
   {
-   "id": "kerry-ev",
-   "name": "Kerry public EV chargers (OSM)",
+   "id": "dublin-ev",
+   "name": "Dublin public EV chargers (OSM)",
    "provider": "OpenStreetMap contributors",
    "class": "static",
    "status": "integrated",
@@ -531,7 +531,7 @@
   },
   {
    "id": "google-routes",
-   "name": "Google Maps Platform Routes API (Kerry corridors)",
+   "name": "Google Maps Platform Routes API (Dublin corridors)",
    "provider": "Google Maps Platform",
    "class": "live",
    "status": "needs-key",
@@ -627,7 +627,7 @@
   },
   {
    "id": "astronomy",
-   "name": "Tralee sky almanac (sun, moon, planets, meteors, eclipses)",
+   "name": "Dublin sky almanac (sun, moon, planets, meteors, eclipses)",
    "provider": "Computed ephemeris",
    "class": "scheduled",
    "status": "integrated",
@@ -643,7 +643,7 @@
   },
   {
    "id": "space-weather",
-   "name": "NOAA SWPC space weather & Kerry aurora forecast",
+   "name": "NOAA SWPC space weather & Dublin aurora forecast",
    "provider": "NOAA Space Weather Prediction Center",
    "class": "near-real-time",
    "status": "integrated",
@@ -771,7 +771,7 @@
   },
   {
    "id": "inaturalist",
-   "name": "iNaturalist Kerry wildlife & flora",
+   "name": "iNaturalist Dublin wildlife & flora",
    "provider": "iNaturalist",
    "class": "near-real-time",
    "status": "integrated",
@@ -787,7 +787,7 @@
   },
   {
    "id": "ebird",
-   "name": "eBird Kerry hotspots",
+   "name": "eBird Dublin hotspots",
    "provider": "Cornell Lab of Ornithology",
    "class": "near-real-time",
    "status": "needs-key",
@@ -851,7 +851,7 @@
   },
   {
    "id": "ripestat-bgp",
-   "name": "RIPEstat BGP visibility (HEAnet/MTU Kerry, Eir, Vodafone, INEX)",
+   "name": "RIPEstat BGP visibility (HEAnet/MTU Dublin, Eir, Vodafone, INEX)",
    "provider": "RIPE NCC",
    "class": "near-real-time",
    "status": "integrated",
@@ -883,7 +883,7 @@
   },
   {
    "id": "osm-changesets",
-   "name": "OpenStreetMap Kerry edits",
+   "name": "OpenStreetMap Dublin edits",
    "provider": "OpenStreetMap contributors",
    "class": "near-real-time",
    "status": "integrated",
@@ -899,7 +899,7 @@
   },
   {
    "id": "wikipedia-edits",
-   "name": "Wikipedia edits on Kerry places",
+   "name": "Wikipedia edits on Dublin places",
    "provider": "Wikimedia Foundation",
    "class": "near-real-time",
    "status": "integrated",
@@ -915,7 +915,7 @@
   },
   {
    "id": "gemini-intel",
-   "name": "Google Gemini Town Intelligence & Ask Kerry",
+   "name": "Google Gemini Town Intelligence & Ask Dublin",
    "provider": "Google (Gemini API / Vertex AI)",
    "class": "near-real-time",
    "status": "needs-key",
@@ -994,8 +994,8 @@
    "error": null
   },
   {
-   "id": "tralee-bay-sea",
-   "name": "Tralee Bay & Banna Strand sea state",
+   "id": "dublin-bay-sea",
+   "name": "Dublin Bay & Banna Strand sea state",
    "provider": "Open-Meteo Marine",
    "class": "near-real-time",
    "status": "integrated",
@@ -1043,7 +1043,7 @@
   },
   {
    "id": "irishrail-stations",
-   "name": "Irish Rail Kerry stations & live departures",
+   "name": "Irish Rail Dublin stations & live departures",
    "provider": "Iarnród Éireann / Irish Rail",
    "class": "live",
    "status": "integrated",
@@ -1059,7 +1059,7 @@
   },
   {
    "id": "tfi-vehicles",
-   "name": "TFI GTFS-Realtime buses (Bus Éireann & Local Link Kerry)",
+   "name": "TFI GTFS-Realtime buses (Bus Éireann & Local Link Dublin)",
    "provider": "National Transport Authority (TFI)",
    "class": "live",
    "status": "needs-key",

@@ -1,9 +1,9 @@
 {
-  "name": "living-kerry",
+  "name": "living-dublin",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "A living, real-time 3D miniature of County Kerry, Ireland, powered by open data, Gemini, and Google Cloud.",
+  "description": "A living, real-time 3D miniature of County Dublin, Ireland, powered by open data, Gemini, and Google Cloud.",
   "engines": {
     "node": ">=20"
   },

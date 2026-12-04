@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Living Kerry container image (runs locally via Docker Compose or on Google Cloud Run).
+# Living Dublin container image (runs locally via Docker Compose or on Google Cloud Run).
 # Baked 3D tiles (~67 MB) are mounted at /app/web/public/city (e.g. via Cloud Run GCS volume mount or bind mount).
 FROM node:22-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
@@ -16,14 +16,14 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=8787 DATA_DIR=/tmp/living-tralee-data NODE_OPTIONS=--max-old-space-size=640
+ENV NODE_ENV=production PORT=8787 DATA_DIR=/tmp/living-dublin-data NODE_OPTIONS=--max-old-space-size=640
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node server server
 COPY --chown=node:node shared shared
 COPY --chown=node:node registry registry
-RUN mkdir -p data /tmp/living-tralee-data web/public/city && chown -R node:node data /tmp/living-tralee-data web
+RUN mkdir -p data /tmp/living-dublin-data web/public/city && chown -R node:node data /tmp/living-dublin-data web
 USER node
 EXPOSE 8787
 STOPSIGNAL SIGTERM

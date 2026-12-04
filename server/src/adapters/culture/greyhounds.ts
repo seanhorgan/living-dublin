@@ -2,11 +2,11 @@ import { defineAdapter, localDate, plain, type AdapterContext } from '../../core
 import type { CityEvent } from '../../../../shared/model.ts';
 import { matchVenue } from './_venues.ts';
 
-/** Greyhound racing at the Kingdom Greyhound Stadium (Tralee, track code TRL).
+/** Greyhound racing at Shelbourne Park (Ringsend, Dublin 4 — track code SPK, the sport's Irish HQ).
  *  Greyhound Racing Ireland publish each meeting as server-rendered tables — there is no public JSON —
  *  so this reads the most recent meeting in the last week and summarises it as one event.
- *  Rewriting races only happen a few nights a week, so a 60-minute poll is generous. */
-const TRACK = 'TRL';
+ *  Shelbourne races Wednesday and Saturday nights, so a 60-minute poll is generous. */
+const TRACK = 'SPK';
 const BASE = 'https://www.grireland.ie/results/view-results/';
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -52,7 +52,7 @@ async function latestMeeting(ctx: AdapterContext): Promise<{ date: string; races
   for (let back = 0; back < 7; back++) {
     const iso = localDate(Date.now() - back * 864e5);
     const html = await ctx.text(`${BASE}?track=${TRACK}&date=${siteDate(iso)}`, { timeoutMs: 25e3 });
-    if (!/Results for Tralee/i.test(html)) continue;
+    if (!/Results for Shelbourne Park/i.test(html)) continue;
     const races = parseMeeting(html);
     if (races.length) return { date: iso, races };
   }
@@ -64,9 +64,9 @@ export default defineAdapter({
   intervalMs: 60 * 60e3,
   async poll(ctx: AdapterContext) {
     const meeting = await latestMeeting(ctx);
-    if (!meeting) throw new Error('no TRL meeting in the last week');
+    if (!meeting) throw new Error('no SPK meeting in the last week');
 
-    const v = matchVenue('kingdom greyhound') ?? matchVenue('tralee');
+    const v = matchVenue('shelbourne park') ?? matchVenue('ringsend');
     const winners = meeting.races.filter((r) => r.dog).slice(0, 3)
       .map((r) => `Race ${r.n}: ${r.dog}${r.time ? ` (${r.time}s)` : ''}`);
     const ev: CityEvent = {
@@ -74,11 +74,11 @@ export default defineAdapter({
       kind: 'sports',
       source: 'greyhounds',
       basis: 'observed',
-      title: `Kingdom Greyhound Stadium — ${meeting.races.length} races, ${meeting.date}`,
+      title: `Shelbourne Park — ${meeting.races.length} races, ${meeting.date}`,
       detail: winners.length ? `${winners.join(' · ')}${meeting.races.length > winners.length ? ` · +${meeting.races.length - winners.length} more` : ''}` : undefined,
       lat: v?.lat,
       lon: v?.lon,
-      place: 'Kingdom Greyhound Stadium, Tralee',
+      place: 'Shelbourne Park, Ringsend',
       t: Date.parse(`${meeting.date}T22:00:00Z`),
       start: Date.parse(`${meeting.date}T19:30:00Z`),
       severity: 0,

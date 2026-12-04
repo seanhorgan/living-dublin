@@ -1,11 +1,11 @@
 # Bake the whole county, then publish the tiles to the Cloud Storage bucket the
 # Cloud Run service mounts at /app/web/public/city.
 #
-#   gcloud builds submit --config cloudbuild.bake.yaml --project living-tralee .
+#   gcloud builds submit --config cloudbuild.bake.yaml --project living-dublin .
 #
 # Separate from cloudbuild.yaml (which builds the app image): this one needs a big
 # machine and ~15 minutes, and only runs when the terrain or the OSM/Overture
-# sources change. The bake window is all of County Kerry (see tools/bake/geo.py).
+# sources change. The bake window is all of County Dublin (see tools/bake/geo.py).
 steps:
   - id: bake
     name: python:3.12-slim
@@ -46,9 +46,9 @@ steps:
       - -c
       - |
         set -euo pipefail
-        gsutil -m rsync -r out gs://living-tralee-city-living-tralee
-        gsutil -h "Cache-Control:public, max-age=60" cp out/meta.json gs://living-tralee-city-living-tralee/meta.json
-        gsutil cp city.tar gs://living-tralee-city-living-tralee/releases/city.tar
+        gsutil -m rsync -r out gs://living-dublin-city-living-dublin
+        gsutil -h "Cache-Control:public, max-age=60" cp out/meta.json gs://living-dublin-city-living-dublin/meta.json
+        gsutil cp city.tar gs://living-dublin-city-living-dublin/releases/city.tar
 
 timeout: 3600s
 options:

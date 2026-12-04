@@ -3,7 +3,8 @@ import { inBounds, type Entity } from '../../../../shared/model.ts';
 
 const API = 'https://api.irishrail.ie/realtime/realtime.asmx';
 
-/** Live Irish Rail train positions serving Tralee, Farranfore, Killarney, Rathmore, and the Mallow/Cork corridor. */
+/** Live Irish Rail train positions across the DART, commuter and InterCity lines serving Dublin —
+ *  Connolly, Heuston, Pearse, Tara Street, Grand Canal Dock, Dún Laoghaire, Malahide, Howth, Maynooth, Hazelhatch. */
 const trains = defineAdapter({
   id: 'irishrail-trains',
   intervalMs: 30e3,
@@ -18,17 +19,17 @@ const trains = defineAdapter({
       const dir = xmlText(node.inner, 'Direction').trim();
       const msg = plain(xmlText(node.inner, 'PublicMessage').replace(/\\n/g, ' · '), 180);
       if (!code || !Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
-      // Include Kerry bounds plus approaches toward Mallow so oncoming Tralee trains appear cleanly
-      if (!inBounds(lat, lon, 0.35) && !/tralee|killarney|farranfore|rathmore/i.test(msg + ' ' + dir)) continue;
+      // Include the Dublin bounds plus a margin so trains approaching the county line appear cleanly
+      if (!inBounds(lat, lon, 0.35) && !/dublin|connolly|heuston|pearse|tara|grand canal|malahide|howth|bray|maynooth|hazelhatch|dun laoghaire|sligo|dundalk|waterford|cork|limerick|galway|belfast/i.test(msg + ' ' + dir)) continue;
       if (!inBounds(lat, lon, 0.25)) continue;
       const late = /\((-?\d+)\s*mins?\s*late\)/i.exec(msg)?.[1];
       const nextStop = /next stop\s+([^·]+)/i.exec(msg)?.[1]?.trim();
-      const routeLabel = /Tralee/i.test(msg) ? 'Irish Rail · Tralee' : 'Irish Rail';
+      const routeLabel = /dublin|connolly|heuston|pearse|tara|dart/i.test(msg) ? 'Irish Rail · Dublin' : 'Irish Rail';
       out.push({
         id: 'irishrail-trains:' + code, kind: 'commuter', source: 'irishrail-trains', basis: 'observed',
         label: `${routeLabel} ${code}`, lat, lon, t: now, expires: now + 3 * 60e3,
         props: {
-          route: 'IR-Kerry', train: code, to: dir || undefined, stop: nextStop,
+          route: 'IR-Dublin', train: code, to: dir || undefined, stop: nextStop,
           status: status === 'R' ? (late && +late > 0 ? `Running (${late} min late)` : 'Running') : status === 'N' ? 'Not yet departed' : status === 'T' ? 'Terminated' : status,
           detail: msg, color: '#00843d', url: 'https://www.irishrail.ie/en-ie/travel-information/live-train-times',
         },
@@ -38,7 +39,7 @@ const trains = defineAdapter({
   },
 });
 
-/** Irish Rail stations in County Kerry (Casement Station Tralee, Farranfore, Killarney, Rathmore). */
+/** Irish Rail stations in County Dublin (Connolly, Heuston, Pearse, Tara Street, Grand Canal Dock, Dún Laoghaire, Malahide, Howth, Swords...). */
 const stations = defineAdapter({
   id: 'irishrail-stations',
   intervalMs: 12 * 3600e3,
@@ -50,17 +51,17 @@ const stations = defineAdapter({
       const desc = xmlText(node.inner, 'StationDesc').trim();
       const lat = +xmlText(node.inner, 'StationLatitude'), lon = +xmlText(node.inner, 'StationLongitude');
       if (!code || !desc || !inBounds(lat, lon, 0.15)) continue;
-      const label = code === 'TRLEE' ? 'Tralee (Casement Station)' : `${desc} Station`;
+      const label = code === 'CNLLY' ? 'Connolly Station' : code === 'HSTON' ? 'Heuston Station' : `${desc} Station`;
       out.push({
         id: 'irishrail-stations:' + code, kind: 'station', source: 'irishrail-stations', basis: 'observed',
         label, lat, lon, t: now,
         props: {
-          stopId: code, color: '#00843d', lines: ['IR-Kerry'], names: ['Irish Rail InterCity'], accessible: true,
+          stopId: code, color: '#00843d', lines: ['IR-Dublin'], names: ['Irish Rail InterCity'], accessible: true,
           url: `https://www.irishrail.ie/en-ie/station/${desc.toLowerCase().replace(/\s+/g, '-')}`,
         },
       });
     }
-    if (!out.length) throw new Error('no Kerry Irish Rail stations found');
+    if (!out.length) throw new Error('no Dublin Irish Rail stations found');
     ctx.setEntities(out);
   },
 });

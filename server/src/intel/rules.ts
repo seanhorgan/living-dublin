@@ -6,13 +6,13 @@ import { join } from 'node:path';
 import { ROOT } from '../core/load.ts';
 import { CENTER } from '../../../shared/model.ts';
 import { M_LAT, M_LON } from '../../../shared/geo.ts';
-import { EIKY } from '../adapters/air/_runways.ts';
+import { EIDW } from '../adapters/air/_runways.ts';
 
 const T = (t: number) => new Date(t).toLocaleTimeString('en-IE', { timeZone: 'Europe/Dublin', hour: '2-digit', minute: '2-digit', hour12: false });
 const KMH = (mps: number) => Math.round(mps * 3.6);
 const plural = (n: number, s: string, p = s + 's') => `${n} ${n === 1 ? s : p}`;
 const MIN = 60e3, H = 3600e3;
-const FENIT = { lat: 52.2707, lon: -9.8636 };
+const PORT = { lat: 53.3457, lon: -6.2217 };
 
 const at = (e: CityEvent, c: Ctx) => {
   if (e.lat != null) return { lat: e.lat, lon: e.lon! };
@@ -21,7 +21,7 @@ const at = (e: CityEvent, c: Ctx) => {
 };
 
 let hoods: { n: string; r: [number, number][] }[] | null = null;
-/** Kerry local area / townland containing a point, from the baked city's own boundaries. */
+/** Dublin local area / townland containing a point, from the baked city's own boundaries. */
 export function hoodOf(lat: number, lon: number): string | null {
   if (!hoods) {
     try { hoods = JSON.parse(readFileSync(join(ROOT, 'web/public/city/meta.json'), 'utf8')).hoods; } catch { hoods = []; }
@@ -47,7 +47,7 @@ export const RULES: Rule[] = [
   {
     id: 'event-crowd',
     run(c) {
-      // Big match, concert, or theatre performance at Austin Stack Park, Fitzgerald Stadium, Gleneagle INEC, or Siamsa Tíre
+      // Big match, concert, or theatre performance at Croke Park, the Aviva, 3Arena, or the Bord Gáis Energy Theatre
       for (const e of c.events('sports', 'concert', 'theater')) {
         const p = at(e, c);
         const v = e.props.venue ? c.store.entities.get('venues:' + e.props.venue) : undefined;
@@ -78,12 +78,12 @@ export const RULES: Rule[] = [
           certainty: 'observed', lat: first.lat, lon: first.lon, weight: 0.72, evidence: delayed,
         });
       } else {
-        const nearTralee = trains.find((t) => distM(t.lat, t.lon, CENTER.lat, CENTER.lon) < 12000);
-        if (nearTralee) {
+        const nearDublin = trains.find((t) => distM(t.lat, t.lon, CENTER.lat, CENTER.lon) < 12000);
+        if (nearDublin) {
           c.emit({
-            id: 'rail-tralee:' + localDate(c.now) + ':' + nearTralee.id, kind: 'transit',
-            text: `${nearTralee.label} is running near Tralee${nearTralee.props.to ? ` (${nearTralee.props.to})` : ''}.`,
-            certainty: 'observed', lat: nearTralee.lat, lon: nearTralee.lon, weight: 0.45, evidence: [nearTralee],
+            id: 'rail-dublin:' + localDate(c.now) + ':' + nearDublin.id, kind: 'transit',
+            text: `${nearDublin.label} is running near Dublin${nearDublin.props.to ? ` (${nearDublin.props.to})` : ''}.`,
+            certainty: 'observed', lat: nearDublin.lat, lon: nearDublin.lon, weight: 0.45, evidence: [nearDublin],
           });
         }
       }
@@ -103,7 +103,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    id: 'weather-kerry',
+    id: 'weather-dublin',
     run(c) {
       const w = c.env('weather');
       if (!w) return;
@@ -116,7 +116,7 @@ export const RULES: Rule[] = [
         const bits: string[] = [];
         if ((w.gustMps ?? 0) > 13) bits.push(`gusts to ${KMH(w.gustMps)} km/h`);
         if ((w.precipMmH ?? 0) > 1) bits.push(`rain at ${Number(w.precipMmH).toFixed(1)} mm/h`);
-        if (surge && tide?.surgeM) bits.push(`Fenit tide ${tide.surgeM > 0 ? '+' : ''}${Number(tide.surgeM).toFixed(2)} m vs predicted`);
+        if (surge && tide?.surgeM) bits.push(`Dublin Port tide ${tide.surgeM > 0 ? '+' : ''}${Number(tide.surgeM).toFixed(2)} m vs predicted`);
         c.emit({
           id: 'met-warn:' + w0.id, kind: 'weather',
           text: `${w0.title.replace(/\.$/, '')}${bits.length ? `; currently ${bits.join(', ')}` : ''}.`,
@@ -126,14 +126,14 @@ export const RULES: Rule[] = [
         });
       }
       if ((w.gustMps ?? 0) > 14) {
-        const tk = c.entities('aircraft').filter((a) => Number(a.alt) < 900 && a.props.onGround !== true && distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 25000);
+        const tk = c.entities('aircraft').filter((a) => Number(a.alt) < 900 && a.props.onGround !== true && distM(a.lat, a.lon, EIDW.lat, EIDW.lon) < 25000);
         const rw = c.env('runways');
         const rws = rw ? [...new Set([...(rw.arrivals ?? []), ...(rw.departures ?? [])])] : [];
         c.emit({
           id: 'wind', kind: 'weather',
-          text: `Atlantic gusts to ${KMH(w.gustMps)} km/h around Tralee${rws.length && tk.length ? `. Kerry Airport traffic is using runway ${rws.join('/')}` : ''}.`,
+          text: `Atlantic gusts to ${KMH(w.gustMps)} km/h around Dublin${rws.length && tk.length ? `. Dublin Airport traffic is using runway ${rws.join('/')}` : ''}.`,
           certainty: rws.length && tk.length ? 'correlation' : 'observed',
-          lat: EIKY.lat, lon: EIKY.lon, weight: rough ? 0.72 : 0.58,
+          lat: EIDW.lat, lon: EIDW.lon, weight: rough ? 0.72 : 0.58,
           evidence: tk.slice(0, 3), sources: ['weather-now'],
         });
       }
@@ -142,14 +142,14 @@ export const RULES: Rule[] = [
         if (n?.highC != null && w.tempC > n.highC + 4.5) {
           c.emit({
             id: 'warm', kind: 'weather',
-            text: `${Math.round(w.tempC)}°C in Tralee, ${(w.tempC - n.highC).toFixed(1)}°C above the Kerry seasonal average high.`,
+            text: `${Math.round(w.tempC)}°C in Dublin, ${(w.tempC - n.highC).toFixed(1)}°C above the Dublin seasonal average high.`,
             certainty: 'observed', weight: 0.52, lat: CENTER.lat, lon: CENTER.lon,
             sources: ['weather-now', 'climate-normals'],
           });
         } else if (n?.lowC != null && w.tempC < n.lowC - 4.5) {
           c.emit({
             id: 'cold', kind: 'weather',
-            text: `${Math.round(w.tempC)}°C in Tralee, ${(n.lowC - w.tempC).toFixed(1)}°C colder than the Kerry seasonal average low.`,
+            text: `${Math.round(w.tempC)}°C in Dublin, ${(n.lowC - w.tempC).toFixed(1)}°C colder than the Dublin seasonal average low.`,
             certainty: 'observed', weight: 0.52, lat: CENTER.lat, lon: CENTER.lon,
             sources: ['weather-now', 'climate-normals'],
           });
@@ -161,31 +161,31 @@ export const RULES: Rule[] = [
     id: 'tide-and-rivers',
     run(c) {
       const t = c.env('tide');
-      const g = c.entities('gauge').find((e) => e.id === 'tide-fenit:fenit');
+      const g = c.entities('gauge').find((e) => e.id === 'tide-dublin:dublin-port');
       if (t?.levelM != null) {
         const nx = (t.next ?? []).find((x: any) => x.t > c.now);
         if (t.floodStageM && t.levelM > t.floodStageM - 0.25) {
           c.emit({
-            id: 'fenit-flood', kind: 'harbor',
-            text: `Tralee Bay at Fenit Pier is ${t.levelM >= t.floodStageM ? 'above' : 'nearing'} coastal high-water stage at ${Number(t.levelM).toFixed(2)} m LAT.`,
-            certainty: 'observed', ...FENIT, weight: 0.94, evidence: g ? [g] : [], sources: ['tide-fenit'],
+            id: 'port-flood', kind: 'harbor',
+            text: `Dublin Port is ${t.levelM >= t.floodStageM ? 'above' : 'nearing'} coastal high-water stage at ${Number(t.levelM).toFixed(2)} m LAT.`,
+            certainty: 'observed', ...PORT, weight: 0.94, evidence: g ? [g] : [], sources: ['tide-dublin'],
           });
         } else if (Math.abs(t.surgeM ?? 0) > 0.3) {
           c.emit({
-            id: 'fenit-surge', kind: 'harbor',
-            text: `Fenit Pier is running ${Math.abs(Number(t.surgeM)).toFixed(2)} m ${t.surgeM > 0 ? 'above' : 'below'} the predicted Atlantic tide.`,
-            certainty: 'observed', ...FENIT, weight: 0.62, evidence: g ? [g] : [], sources: ['tide-fenit'],
+            id: 'port-surge', kind: 'harbor',
+            text: `Dublin Port is running ${Math.abs(Number(t.surgeM)).toFixed(2)} m ${t.surgeM > 0 ? 'above' : 'below'} the predicted Atlantic tide.`,
+            certainty: 'observed', ...PORT, weight: 0.62, evidence: g ? [g] : [], sources: ['tide-dublin'],
           });
         }
         if (nx && nx.t - c.now < 40 * MIN) {
           c.emit({
             id: 'turn:' + nx.t, kind: 'harbor',
-            text: `${nx.type === 'H' ? 'High' : 'Low'} tide at Fenit Pier at ${T(nx.t)} (${Number(nx.m).toFixed(2)} m LAT).`,
-            certainty: 'observed', ...FENIT, weight: 0.48, evidence: g ? [g] : [], sources: ['tide-fenit'], expires: nx.t + 5 * MIN,
+            text: `${nx.type === 'H' ? 'High' : 'Low'} tide at Dublin Port at ${T(nx.t)} (${Number(nx.m).toFixed(2)} m LAT).`,
+            certainty: 'observed', ...PORT, weight: 0.48, evidence: g ? [g] : [], sources: ['tide-dublin'], expires: nx.t + 5 * MIN,
           });
         }
       }
-      // Track OPW Kerry river gauges for sharp rises vs rolling baseline
+      // Track OPW Dublin river gauges for sharp rises vs rolling baseline
       const rivers = c.env('rivers');
       if (Array.isArray(rivers?.gauges)) {
         for (const rg of rivers.gauges) {
@@ -205,21 +205,21 @@ export const RULES: Rule[] = [
     },
   },
   {
-    id: 'aircraft-kerry',
+    id: 'aircraft-dublin',
     run(c) {
       for (const a of c.entities('aircraft')) {
-        const ty = String(a.props.type ?? ''), d = distM(a.lat, a.lon, EIKY.lat, EIKY.lon), vr = Number(a.props.vr ?? 0);
+        const ty = String(a.props.type ?? ''), d = distM(a.lat, a.lon, EIDW.lat, EIDW.lon), vr = Number(a.props.vr ?? 0);
         if (!ty || d > 55000 || a.props.onGround === true || Number(a.alt) > 3500) continue;
         const big = /^(A38|B74|A34|MD11|A225|A124|C17|A400)/.test(ty);
         const odd = !big && !ORDINARY.test(ty);
         if (!(big || odd) || vr > 1.5) continue;
         c.emit({
           id: 'rare:' + a.id, kind: 'air',
-          text: `${/^[AEIOU]/.test(String(a.props.typeName ?? ty)) ? 'An' : 'A'} ${a.props.typeName ?? ty}${a.props.airline ? ` (${a.props.airline})` : ''} is low over Kerry${vr < -1.5 && d < 30000 ? ', descending toward Farranfore' : ''}.`,
+          text: `${/^[AEIOU]/.test(String(a.props.typeName ?? ty)) ? 'An' : 'A'} ${a.props.typeName ?? ty}${a.props.airline ? ` (${a.props.airline})` : ''} is low over Dublin${vr < -1.5 && d < 30000 ? ', descending toward Dublin Airport' : ''}.`,
           certainty: 'observed', lat: a.lat, lon: a.lon, weight: big ? 0.8 : 0.58, evidence: [a],
         });
       }
-      const air = c.entities('aircraft').filter((a) => distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 55000);
+      const air = c.entities('aircraft').filter((a) => distM(a.lat, a.lon, EIDW.lat, EIDW.lon) < 55000);
       const r = c.env('runways');
       if (r?.arrivals?.length || r?.departures?.length) {
         const parts = [
@@ -228,27 +228,27 @@ export const RULES: Rule[] = [
         ].filter(Boolean);
         c.emit({
           id: 'rwy:' + (r.arrivals ?? []).join('/') + '>' + (r.departures ?? []).join('/'), kind: 'air',
-          text: `Kerry Airport (EIKY) is ${parts.join(' and ')}, based on live ADS-B tracks.`,
-          certainty: 'inferred', lat: EIKY.lat, lon: EIKY.lon, weight: 0.44, evidence: air.slice(0, 3),
+          text: `Dublin Airport (EIDW) is ${parts.join(' and ')}, based on live ADS-B tracks.`,
+          certainty: 'inferred', lat: EIDW.lat, lon: EIDW.lon, weight: 0.44, evidence: air.slice(0, 3),
         });
       }
     },
   },
   {
-    id: 'vessels-kerry',
+    id: 'vessels-dublin',
     run(c) {
       for (const v of c.entities('vessel')) {
         const k = String(v.props.class ?? '');
         const len = Number(v.props.length ?? 0);
-        const inTraleeBay = v.lat > 52.23 && v.lat < 52.34 && v.lon > -10.02 && v.lon < -9.71;
-        const inDingle = v.lat > 52.10 && v.lat < 52.16 && v.lon > -10.32 && v.lon < -10.22;
-        if (!(inTraleeBay || inDingle) || (v.speed ?? 0) < 0.8) continue;
+        const inDublinBay = v.lat > 53.28 && v.lat < 53.42 && v.lon > -6.32 && v.lon < -6.05;
+        const inPort = v.lat > 53.32 && v.lat < 53.38 && v.lon > -6.28 && v.lon < -6.16;
+        if (!(inDublinBay || inPort) || (v.speed ?? 0) < 0.8) continue;
         if (len < 20 && !['cargo', 'tanker', 'cruise', 'passenger', 'research', 'fishing'].includes(k)) continue;
         const key = 'bay:' + v.id;
         if (!c.seenBefore(key, 4 * H)) {
           c.emit({
             id: key, kind: 'harbor',
-            text: `${v.label}${k ? ` (${k})` : ''} is moving in ${inTraleeBay ? 'Tralee Bay near Fenit' : 'Dingle Harbour'}${len >= 15 ? `, ${Math.round(len)} m long` : ''}.`,
+            text: `${v.label}${k ? ` (${k})` : ''} is moving in ${inDublinBay ? 'Dublin Bay' : 'Dublin Port'}${len >= 15 ? `, ${Math.round(len)} m long` : ''}.`,
             certainty: 'observed', lat: v.lat, lon: v.lon, weight: len >= 60 ? 0.78 : 0.56,
             evidence: [v], expires: c.now + 2 * H,
           });
@@ -257,7 +257,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    id: 'planning-kerry',
+    id: 'planning-dublin',
     run(c) {
       const s = c.events('development', 'permit')
         .filter((e) => e.lat != null && c.now - e.t < 7 * 86400e3)
@@ -273,29 +273,29 @@ export const RULES: Rule[] = [
     },
   },
   {
-    id: 'sky-kerry',
+    id: 'sky-dublin',
     run(c) {
       for (const e of c.events('satellite-pass')) {
         if (e.start && e.start - c.now < 30 * MIN && (e.end ?? e.start) > c.now && /ISS|space station/i.test(e.title) && !/unseen|not visible|daylight/i.test(e.title)) {
           const w = c.env('weather'), clear = (w?.cloud ?? 1) < 0.5;
           c.emit({
             id: 'iss:' + e.id, kind: 'sky',
-            text: `${e.title.replace(/\.$/, '')}${/\d:\d\d/.test(e.title) ? '' : ` at ${T(e.start)}`}. ${clear ? 'Clear breaks over Kerry should let you spot it' : 'Atlantic cloud may hide it'}.`,
+            text: `${e.title.replace(/\.$/, '')}${/\d:\d\d/.test(e.title) ? '' : ` at ${T(e.start)}`}. ${clear ? 'Clear breaks over Dublin should let you spot it' : 'Atlantic cloud may hide it'}.`,
             certainty: 'inferred', lat: CENTER.lat, lon: CENTER.lon, weight: 0.75, evidence: [e], sources: ['weather-now'],
           });
         }
       }
-      // At 52.3°N (Kerry Dark Sky Reserve / Banna / Kerry Head), Kp >= 5.5 already brings aurora over the northern horizon!
+      // Dublin sits at 53.4°N, so a Kp of 5 or more can put the auroral oval over the northern horizon.
       const a = c.env('aurora');
       if (a?.kp >= 5.5) {
         const w = c.env('weather'), clear = (w?.cloud ?? 1) < 0.45;
         c.emit({
           id: 'aurora', kind: 'sky',
-          text: `Geomagnetic storm (Kp ${a.kp}). Aurora is possible north over Banna Strand and Kerry Head${clear ? ' with clear skies' : ' if cloud breaks'}.`,
-          certainty: 'inferred', lat: 52.3878, lon: -9.8355, weight: 0.9, sources: ['space-weather', 'weather-now'],
+          text: `Geomagnetic storm (Kp ${a.kp}). Aurora is possible low on the northern horizon, best from Howth Head or the North Bull${clear ? ' with clear skies' : ' if cloud breaks'}.`,
+          certainty: 'inferred', lat: 53.3729, lon: -6.0560, weight: 0.9, sources: ['space-weather', 'weather-now'],
         });
       }
-      const q = c.events('earthquake').find((e) => c.now - e.t < 48 * H && /ireland|kerry|munster|irish sea|celtic sea|atlantic/i.test(e.title + ' ' + (e.place ?? '')));
+      const q = c.events('earthquake').find((e) => c.now - e.t < 48 * H && /ireland|dublin|munster|irish sea|celtic sea|atlantic/i.test(e.title + ' ' + (e.place ?? '')));
       if (q) c.emit({ id: 'quake:' + q.id, kind: 'earth', text: q.title, certainty: 'observed', lat: q.lat, lon: q.lon, t: q.t, weight: 0.74, evidence: [q] });
     },
   },

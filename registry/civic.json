@@ -1,42 +1,25 @@
 [
-  {
-    "id": "kerry-planning",
-    "name": "Kerry County Council planning applications",
-    "provider": "Department of Housing, Local Government and Heritage (Ireland)",
-    "category": "Civic",
-    "docs": "https://data.gov.ie/dataset/national-planning-applications",
-    "endpoint": "https://services.arcgis.com/NzlPQPKn5QF9v2US/ArcGIS/rest/services/IrishPlanningApplications_FVLayer/FeatureServer/0/query",
-    "dataType": "Recent planning applications, development descriptions, decisions and site pins",
-    "coverage": "Tralee & Mid/North Kerry",
-    "auth": "None",
-    "pricing": "Free",
-    "rateLimit": "Polite polling",
-    "updateFrequency": "4 hours",
-    "observedLatency": null,
-    "license": "CC BY 4.0 (data.gov.ie / DHLGH)",
-    "class": "near-real-time",
-    "status": "integrated",
-    "tested": { "at": "2026-12-03", "result": "HTTP 200; live Kerry applications including Caherslee Tralee, Castlemaine & Moyvane" },
-    "limitations": "Applicant names and private details are omitted by design"
+ {
+  "id": "dublin-planning",
+  "name": "Dublin planning applications (all four authorities)",
+  "provider": "Department of Housing, Local Government and Heritage (national planning dataset)",
+  "category": "Civic",
+  "docs": "https://www.eplanning.ie/",
+  "endpoint": "https://services.arcgis.com/NzlPQPKn5QF9v2US/ArcGIS/rest/services/IrishPlanningApplications_FVLayer/FeatureServer/0/query",
+  "dataType": "Recent planning applications for Dublin City, Fingal, South Dublin and Dún Laoghaire-Rathdown councils: type, address, description, units, status",
+  "coverage": "County Dublin (four planning authorities)",
+  "auth": "None",
+  "pricing": "Free",
+  "rateLimit": "Polite polling",
+  "updateFrequency": "4 hours",
+  "observedLatency": null,
+  "license": "CC BY 4.0 (data.gov.ie / DHLGH)",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-04",
+   "result": "ArcGIS query returns Dublin authority records inside the county bounds"
   },
-  {
-    "id": "kerry-coco",
-    "name": "Kerry County Council notices",
-    "provider": "Kerry County Council",
-    "category": "Civic",
-    "docs": "https://www.kerrycoco.ie/",
-    "endpoint": "https://www.kerrycoco.ie/feed/",
-    "dataType": "Official municipal announcements and temporary road closure notices",
-    "coverage": "County Kerry",
-    "auth": "None",
-    "pricing": "Free",
-    "rateLimit": "Polite polling",
-    "updateFrequency": "1 hour",
-    "observedLatency": null,
-    "license": "Public sector information (PSI Ireland)",
-    "class": "near-real-time",
-    "status": "integrated",
-    "tested": { "at": "2026-12-03", "result": "HTTP 200 RSS feed" },
-    "limitations": "Feed item count varies with active council announcements"
-  }
+  "limitations": "Applicant names and private addresses are stripped on ingest. Only applications with a mappable point inside the county are shown."
+ }
 ]

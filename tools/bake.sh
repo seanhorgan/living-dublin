@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild Tralee & Mid/North Kerry from public open geodata.
+# Rebuild Dublin & Mid/North Dublin from public open geodata.
 # Needs: uv (or python3.12 + pip), curl, ~1.5 GB disk, ~4 GB RAM, ~5 min.
 set -e
 cd "$(dirname "$0")/.."; ROOT=$(pwd); G=$ROOT/.geo; OUT=$ROOT/web/public/city
@@ -18,4 +18,4 @@ get https://www.transportforireland.ie/transitData/Data/GTFS_Local_Link.zip "$G/
 "$PY" tools/bake/shore.py "$G" "$OUT"
 "$PY" tools/bake/shapes.py "$G" "$OUT"
 "$PY" tools/bake/codec.py "$OUT"
-echo "Living Kerry city baked into $OUT"
+echo "Living Dublin city baked into $OUT"

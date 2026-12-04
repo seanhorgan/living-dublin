@@ -3,17 +3,17 @@ import type { Entity } from '../../../../shared/model.ts';
 import type { P } from './_util.ts';
 
 /**
- * Optional Google Maps Platform Routes API adapter: live traffic-aware travel times along Tralee & Kerry's
- * primary national road corridors (N22, N21, N69, N86, R558, Tralee Bypass).
+ * Optional Google Maps Platform Routes API adapter: live traffic-aware travel times along Dublin & Dublin's
+ * primary national road corridors (N22, N21, N69, N86, R558, Dublin Bypass).
  * Dormant until GOOGLE_MAPS_API_KEY is supplied. Zero SQLite persistence; halts on HTTP 400/403/429.
  */
 const CORRIDORS: { id: string; name: string; origin: [number, number]; dest: [number, number] }[] = [
-  { id: 'n22-killarney', name: 'N22 Tralee – Farranfore – Killarney', origin: [52.2681, -9.6901], dest: [52.0622, -9.5061] },
-  { id: 'n21-castleisland', name: 'N21 Tralee – Castleisland', origin: [52.2642, -9.6710], dest: [52.2292, -9.4648] },
-  { id: 'n69-listowel', name: 'N69 Tralee – Listowel', origin: [52.2768, -9.6962], dest: [52.4445, -9.4865] },
-  { id: 'n86-dingle', name: 'N86 Tralee – Camp – Dingle', origin: [52.2577, -9.7358], dest: [52.1412, -10.2682] },
-  { id: 'r558-fenit', name: 'R558 Tralee – Spa – Fenit', origin: [52.2725, -9.7145], dest: [52.2742, -9.8632] },
-  { id: 'n22-bypass', name: 'N22/N69 Tralee Bypass', origin: [52.2952, -9.6875], dest: [52.2448, -9.6560] },
+  { id: 'm50-south', name: 'M50 Dublin – Sandyford – Red Cow', origin: [53.2760, -6.2380], dest: [53.3200, -6.3550] },
+  { id: 'm1-north', name: 'M1 Dublin – Swords – Airport', origin: [53.3720, -6.2400], dest: [53.4700, -6.2300] },
+  { id: 'n4-west', name: 'N4 Dublin – Palmerstown – Lucan', origin: [53.3470, -6.2900], dest: [53.3570, -6.4500] },
+  { id: 'n7-southwest', name: 'N7 Dublin – Red Cow – Newlands Cross', origin: [53.3350, -6.3200], dest: [53.3100, -6.4000] },
+  { id: 'port-tunnel', name: 'Dublin Port Tunnel – Port to M50', origin: [53.3470, -6.2150], dest: [53.3970, -6.2800] },
+  { id: 'n11-south', name: 'N11/M11 Dublin – Donnybrook – Bray', origin: [53.3230, -6.2280], dest: [53.2700, -6.1500] },
 ];
 
 const hue = (r: number) => (r < 0.45 ? '#b3261e' : r < 0.7 ? '#e4572e' : r < 0.88 ? '#f2b134' : '#4caf6d');

@@ -16,7 +16,7 @@ import { Runner, startupSchedule } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
-import { askTralee, GeminiIntel } from './intel/gemini.ts';
+import { askDublin, GeminiIntel } from './intel/gemini.ts';
 
 loadEnv(); installLog(); startWatchdog();
 const gz = promisify(gzip);
@@ -35,7 +35,7 @@ console.log(`${adapters.length} adapters, ${registry.length} registry records`);
 // moving things first, everything else staggered so start-up is gentle on everyone
 // Cold start is the one moment every adapter fetches at once; spread it instead of firing in 220 ms steps.
 const STARTUP_SPREAD_MS = Math.max(0, +(process.env.STARTUP_SPREAD_MS ?? 90_000));
-const HEAVY = new Set(['kerry-gaa', 'local-news', 'kerry-planning', 'osm-changesets', 'kerry-ev', 'tfi-vehicles']);
+const HEAVY = new Set(['dublin-gaa', 'local-news', 'dublin-planning', 'osm-changesets', 'dublin-ev', 'tfi-vehicles']);
 const startPolling = () => {
   const ordered = runners.slice().sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs);
   const delays = startupSchedule(ordered.map((r) => r.adapter), STARTUP_SPREAD_MS, HEAVY);
@@ -162,7 +162,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       if (!question) return send(req, res, { error: 'question required' }, 400);
       const search = Boolean(payload?.search);
       if (!asksPerDay.take(key, ASK_DAILY_LIMIT)) return tooMany(res, 3600);
-      const out = await askGate.run(() => askTralee(store, question, { search }));
+      const out = await askGate.run(() => askDublin(store, question, { search }));
       return send(req, res, out, 200, 'no-store');
     }
     case '/api/sources': {
@@ -242,7 +242,7 @@ const server = createServer({ keepAliveTimeout: 65000, headersTimeout: 15000, re
 server.maxConnections = +(process.env.MAX_CONNECTIONS ?? 2000); server.on('clientError', (_e, sock) => { if (sock.writable) sock.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n'); });
 // own the port before polling: a second copy must never query every source twice
 server.on('error', (e) => { console.error('cannot serve:', e); process.exit(1); });
-server.listen(PORT, HOST, () => { console.log(`Living Kerry server on http://localhost:${PORT} (Gemini: ${gemini.status().mode})`); startPolling(); gemini.start(); });
+server.listen(PORT, HOST, () => { console.log(`Living Dublin server on http://localhost:${PORT} (Gemini: ${gemini.status().mode})`); startPolling(); gemini.start(); });
 
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
 let faults = 0; setInterval(() => { faults = 0; }, 60000).unref();

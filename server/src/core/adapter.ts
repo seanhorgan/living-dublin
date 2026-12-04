@@ -97,7 +97,7 @@ export function localOffsetMs(t: number): number {
   for (const { type, value } of fmt.formatToParts(new Date(t))) p[type] = value;
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
 }
-/** YYYY-MM-DD in Tralee / Ireland (Europe/Dublin). */
+/** YYYY-MM-DD in Dublin / Ireland (Europe/Dublin). */
 export function localDate(t = Date.now()): string {
   return new Date(t + localOffsetMs(t)).toISOString().slice(0, 10);
 }

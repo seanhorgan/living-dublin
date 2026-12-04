@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy Living Kerry publicly to Google Cloud Run with:
-# - Baked 3D Kerry tiles (~53 MB) mounted read-only from Cloud Storage (GCS)
+# Deploy Living Dublin publicly to Google Cloud Run with:
+# - Baked 3D Dublin tiles (~53 MB) mounted read-only from Cloud Storage (GCS)
 # - Dedicated least-privilege runtime service account (Vertex AI + GCS bucket viewer + optional Secret Manager)
 # - Public-safe ODbL aircraft feed (AIRCRAFT_PROVIDER=adsb.lol)
 # - Free-tier-friendly scale-to-zero default (or set SCALE_TO_ZERO=false for 24/7 warm history)
@@ -10,8 +10,8 @@
 #
 # Optional env vars:
 #   REGION=europe-west1                  # EU region closest to Ireland
-#   SERVICE=living-tralee
-#   CITY_BUCKET=living-tralee-city-${PROJECT_ID}
+#   SERVICE=living-dublin
+#   CITY_BUCKET=living-dublin-city-${PROJECT_ID}
 #   SCALE_TO_ZERO=true                   # true: min-instances=0 (~$0-5/mo); false: min-instances=1 always-warm (~$26/mo)
 #   CPU=1                                # default 1 for scale-to-zero, or 0.5 when SCALE_TO_ZERO=false
 #   MEMORY=1Gi                           # default 1Gi for scale-to-zero, or 512Mi when SCALE_TO_ZERO=false
@@ -22,22 +22,22 @@
 #   GEMINI_SECRET=gemini-api-key         # Secret Manager secret name when USE_VERTEXAI=false
 #   MAPS_SECRET=google-maps-api-key      # Optional Secret Manager secret for Google Maps Platform adapters
 #   TFI_SECRET=tfi-gtfsr-api-key         # Optional Secret Manager secret for TFI GTFS-R buses
-#   PUBLIC_URL=                          # Optional canonical URL (e.g. https://livingtralee.example.com)
+#   PUBLIC_URL=                          # Optional canonical URL (e.g. https://livingdublin.example.com)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || true)}"
 REGION="${REGION:-europe-west1}"
-SERVICE="${SERVICE:-living-tralee}"
-REPO="${REPO:-living-tralee}"
-CITY_BUCKET="${CITY_BUCKET:-living-tralee-city-${PROJECT_ID}}"
+SERVICE="${SERVICE:-living-dublin}"
+REPO="${REPO:-living-dublin}"
+CITY_BUCKET="${CITY_BUCKET:-living-dublin-city-${PROJECT_ID}}"
 SCALE_TO_ZERO="${SCALE_TO_ZERO:-true}"
 GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
 GEMINI_MODEL_FALLBACKS="${GEMINI_MODEL_FALLBACKS:-gemini-3.5-flash,gemini-3.5-flash-lite}"
 GEMINI_BRIEFING_INTERVAL_MS="${GEMINI_BRIEFING_INTERVAL_MS:-1800000}"
 USE_VERTEXAI="${USE_VERTEXAI:-true}"
-SA_NAME="${SA_NAME:-living-tralee-sa}"
+SA_NAME="${SA_NAME:-living-dublin-sa}"
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 if [ -z "$PROJECT_ID" ]; then
@@ -46,7 +46,7 @@ if [ -z "$PROJECT_ID" ]; then
 fi
 
 if [ ! -f web/public/city/meta.json ]; then
-  echo "==> Fetching pre-baked Tralee & Kerry 3D tiles via tools/get-city.sh"
+  echo "==> Fetching pre-baked Dublin & Dublin 3D tiles via tools/get-city.sh"
   sh tools/get-city.sh
 fi
 
@@ -64,7 +64,7 @@ gcloud services enable \
 echo "==> Ensuring dedicated least-privilege runtime service account ${SA_EMAIL}"
 gcloud iam service-accounts describe "$SA_EMAIL" --project "$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud iam service-accounts create "$SA_NAME" \
-       --display-name="Living Kerry Cloud Run runtime" \
+       --display-name="Living Dublin Cloud Run runtime" \
        --project "$PROJECT_ID"
 
 if [ "$USE_VERTEXAI" = "true" ]; then
@@ -78,7 +78,7 @@ echo "==> Ensuring Artifact Registry repo ${REPO} (${REGION})"
 gcloud artifacts repositories describe "$REPO" --location="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGION" --project="$PROJECT_ID"
 
-echo "==> Ensuring Cloud Storage bucket gs://${CITY_BUCKET} and syncing baked 3D Kerry tiles"
+echo "==> Ensuring Cloud Storage bucket gs://${CITY_BUCKET} and syncing baked 3D Dublin tiles"
 gcloud storage buckets describe "gs://${CITY_BUCKET}" --project="$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud storage buckets create "gs://${CITY_BUCKET}" --location="$REGION" --uniform-bucket-level-access --project="$PROJECT_ID"
 
@@ -92,7 +92,7 @@ IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:$(date +%Y%m%d-
 echo "==> Building container image ${IMAGE} via Cloud Build"
 gcloud builds submit --tag "$IMAGE" --project "$PROJECT_ID" .
 
-ENV_VARS="TRUST_PROXY=proxy,DATA_DIR=/tmp/living-tralee-data,AIRCRAFT_PROVIDER=adsb.lol,GEMINI_MODEL=${GEMINI_MODEL},GEMINI_MODEL_FALLBACKS=${GEMINI_MODEL_FALLBACKS},GEMINI_BRIEFING_INTERVAL_MS=${GEMINI_BRIEFING_INTERVAL_MS},GOOGLE_ROUTES_INTERVAL_MIN=60"
+ENV_VARS="TRUST_PROXY=proxy,DATA_DIR=/tmp/living-dublin-data,AIRCRAFT_PROVIDER=adsb.lol,GEMINI_MODEL=${GEMINI_MODEL},GEMINI_MODEL_FALLBACKS=${GEMINI_MODEL_FALLBACKS},GEMINI_BRIEFING_INTERVAL_MS=${GEMINI_BRIEFING_INTERVAL_MS},GOOGLE_ROUTES_INTERVAL_MIN=60"
 if [ "$USE_VERTEXAI" = "true" ]; then
   ENV_VARS="${ENV_VARS},GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION}"
 fi
@@ -158,5 +158,5 @@ gcloud run deploy "$SERVICE" \
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
 echo ""
-echo "Living Kerry deployed: ${URL}"
+echo "Living Dublin deployed: ${URL}"
 echo "Health check: curl -fsS ${URL}/api/health"

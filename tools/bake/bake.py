@@ -1,4 +1,4 @@
-"""Bake Tralee & Mid/North Kerry into quantized binary tiles for the renderer.
+"""Bake Dublin & Mid/North Dublin into quantized binary tiles for the renderer.
 
   web/public/city/
     meta.json                     frame constants, tile list, labels, areas
@@ -66,7 +66,7 @@ def bil(G, x, n):
     return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
 def height(x, n): return bil(HG, x, n)
 
-# water levels: Kerry lakes and upper rivers are freshwater; estuaries meeting Tralee/Dingle/Castlemaine/Shannon stay tidal
+# water levels: Dublin's upper rivers are freshwater; the Liffey estuary, Dublin Bay and the Tolka inflow stay tidal
 def water_level(g):
     b = shapely.get_coordinates(g.exterior if g.geom_type == 'Polygon' else g.geoms[0].exterior); h = height(b[:, 0], b[:, 1]) if len(b) else np.array([2.])
     p10, p60 = np.percentile(h, [8, 60]); return float(p10), float(p60)
@@ -365,7 +365,7 @@ for f in hoods['features']:
     g = to_local(shapely.geometry.shape(f['geometry'])); g = g if g.is_valid else g.buffer(0)
     HOODS.append((f['properties'].get('name') or '?', g))
 HTREE = STRtree([g for _, g in HOODS])
-TOWNS = {'Tralee Town Centre', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin', 'Ballybunion', 'Tarbert & Ballylongford', 'Glenbeigh & Rossbeigh', 'Kenmare', 'Kilgarvan', 'Sneem', 'Cahersiveen', 'Valentia & Portmagee', 'Waterville', 'Ballinskelligs & Derrynane', 'Allihies & Eyeries'}
+TOWNS = {'Dublin City Centre (North)', 'Trinity & Grafton', 'Smithfield & Stoneybatter', 'Phibsborough & Cabra', 'Drumcondra & Glasnevin', 'Finglas', 'Ballymun & Santry', 'Coolock & Artane', 'Clontarf & Fairview', 'Raheny & Killester', 'Sutton & Howth', 'Malahide & Portmarnock', 'Swords', 'Rush, Lusk & Donabate', 'Skerries, Balbriggan & Lambay', 'Blanchardstown & Castleknock', 'Mulhuddart & Damastown', 'Lucan & Palmerstown', 'Clondalkin & Neilstown', 'Tallaght', 'Firhouse & Templeogue', 'Terenure, Rathgar & Rathmines', 'Crumlin, Drimnagh & Kimmage', 'Inchicore & Ballyfermot', 'Ballsbridge, Donnybrook & Sandymount', 'Ringsend & Dublin Port', 'Blackrock & Booterstown', 'Dun Laoghaire, Dalkey & Killiney', 'Stillorgan, Dundrum & Sandyford', 'Rathfarnham & Knocklyon'}
 
 def parse_num(s):
     m = re.search(r'[\d.]+', str(s or ''))
@@ -407,13 +407,12 @@ def style(hood, h, area, cls, sub, rnd):
     if h < 12 and area < 450: return 'wood' if rnd < .88 else 'stone'
     return 'stone' if rnd < .5 else ('modern' if rnd < .8 else 'brick')
 
-# Named Kerry landmarks get authentic materials (tints: 3 white steeple/tower, 9 white structure)
+# Named Dublin landmarks get authentic materials (tints: 3 white steeple/tower, 9 white structure)
 LANDMARKS = [(re.compile(p, re.I), sty, tint) for p, sty, tint in [
-    (r'blennerville windmill|fenit lighthouse|little samphire', 'stone', 9),
-    (r"st\.?\s*john'?s church|holy cross|dominican|st\.?\s*mary'?s cathedral|ardfert cathedral", 'stone', 3),
-    (r'ashe memorial|kerry county museum|tralee courthouse|ross castle|muckross house|ballyseedy castle|listowel castle|carraigafoyle', 'stone', 0),
-    (r'siamsa t[ií]re|mtu kerry|munster technological|university hospital kerry|aqua dome|kerry airport|gleneagle|inec|ras an chontae|county buildings', 'modern', 0),
-    (r'austin stack park|fitzgerald stadium|mounthawk park', 'civic', 0),
+    (r'poolbeg|pigeon house|spire|an tsinsear|poolbeg towers', 'structure', 9),
+    (r"christ church|st\.?\s*patrick'?s cathedral|saint patrick|pro-cathedral|abbey theatre|gpo|general post office|trinity|custom house|four courts|dublin castle|kilmainham|mansion house|city hall", 'stone', 3),
+    (r'croke park|aviva stadium|lansdowne road|parnell park|dalymount|tolka park|tallaght stadium|shelbourne park|3arena|point depot|bord gais|national gallery|national museum|collins barracks|heuston|connolly|busaras|guinness|glasnevin|collins barracks', 'civic', 0),
+    (r'dublin airport|terminal 1|terminal 2|t2|t1| liberty hall|dublin one|twitter|google|facebook|meta|salesforce', 'modern', 0),
 ]]
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:
@@ -466,14 +465,14 @@ for x, y, lt, ht in L.get('tree', []):
 LIGHTS = collections.defaultdict(list)
 for x, y in L.get('lamp', []):
     LIGHTS[(int(x // TILE), int(y // TILE))].append((x, y))
-# Supplement lamps along lit or town-centre streets so Kerry towns glow realistically at night
+# Supplement lamps along lit or town-centre streets so Dublin towns glow realistically at night
 for g, cl, mat, w, br, lyr, one, nl, name, link, lit in ROADS:
     if cl > 5 or link or g.length < 15: continue
     is_lit = (lit == 'yes')
     if not is_lit:
         mp = g.interpolate(0.5, normalized=True)
         h_name = hood_at(mp.x, mp.y)
-        is_lit = (cl <= 5 and h_name in {'Tralee Town Centre', 'Caherslee & Mounthawk', 'Oakpark & North Tralee', 'Ballymullen & Manor', 'Ballyard & Tralee Bay', 'Blennerville', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin', 'Ballybunion', 'Tarbert & Ballylongford', 'Glenbeigh & Rossbeigh', 'Kenmare', 'Kilgarvan', 'Sneem', 'Cahersiveen', 'Valentia & Portmagee', 'Waterville', 'Ballinskelligs & Derrynane', 'Allihies & Eyeries'})
+        is_lit = (cl <= 5 and h_name in {'Dublin City Centre (North)', 'Trinity & Grafton', 'Smithfield & Stoneybatter', 'Phibsborough & Cabra', 'Drumcondra & Glasnevin', 'Finglas', 'Ballymun & Santry', 'Coolock & Artane', 'Clontarf & Fairview', 'Raheny & Killester', 'Sutton & Howth', 'Malahide & Portmarnock', 'Swords', 'Rush, Lusk & Donabate', 'Skerries, Balbriggan & Lambay', 'Blanchardstown & Castleknock', 'Mulhuddart & Damastown', 'Lucan & Palmerstown', 'Clondalkin & Neilstown', 'Tallaght', 'Firhouse & Templeogue', 'Terenure, Rathgar & Rathmines', 'Crumlin, Drimnagh & Kimmage', 'Inchicore & Ballyfermot', 'Ballsbridge, Donnybrook & Sandymount', 'Ringsend & Dublin Port', 'Blackrock & Booterstown', 'Dun Laoghaire, Dalkey & Killiney', 'Stillorgan, Dundrum & Sandyford', 'Rathfarnham & Knocklyon'})
     if not is_lit: continue
     step = 44.0 if cl <= 3 else 56.0
     for s in np.arange(step * 0.5, g.length, step):
@@ -481,7 +480,7 @@ for g, cl, mat, w, br, lyr, one, nl, name, link, lit in ROADS:
         LIGHTS[(int(pt.x // TILE), int(pt.y // TILE))].append((float(pt.x), float(pt.y)))
 LIGHTS = {k: np.array(v[:1200]) for k, v in LIGHTS.items()}
 
-# Canopy areas for organic tree synthesis in woods, parks & nature reserves (Tralee Town Park, Ballyseedy, Killarney National Park)
+# Canopy areas for organic tree synthesis in woods, parks & nature reserves (St Anne's Park, Phoenix Park, the Dublin Mountains)
 CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'scrub': 42.0, 'cemetery': 38.0}
 
 def building_tile(tx, ty):

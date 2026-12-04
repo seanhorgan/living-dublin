@@ -1,4 +1,4 @@
-"""OSM PBF -> pickled layers in local metres for Tralee & Mid/North Kerry."""
+"""OSM PBF -> pickled layers in local metres for Dublin & Mid/North Dublin."""
 import sys, pickle, osmium, shapely, numpy as np, time
 from shapely import wkb
 sys.path.insert(0, __file__.rsplit('/', 1)[0])

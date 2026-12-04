@@ -57,7 +57,7 @@ export function route(callsign: string, lat: number, lon: number, low?: 'arr' | 
     const a = airports[codes[i]], b = airports[codes[i + 1]]; if (!a || !b) continue;
     const len = distM(a[2], a[3], b[2], b[3]), detour = distM(a[2], a[3], lat, lon) + distM(lat, lon, b[2], b[3]) - len;
     if (detour > Math.max(150e3, len * 0.15)) continue;
-    if (low === 'arr' && codes[i + 1] !== 'EIKY' || low === 'dep' && codes[i] !== 'EIKY') continue;
+    if (low === 'arr' && codes[i + 1] !== 'EIDW' || low === 'dep' && codes[i] !== 'EIDW') continue;
     if (!best || detour < best.detour) best = { detour, leg: { from: `${a[1]} (${a[0]})`, to: `${b[1]} (${b[0]})`, fromIata: a[0], toIata: b[0] } };
   }
   return best?.leg;

@@ -4,7 +4,7 @@ import { vehiclePositions } from './_gtfs.ts';
 
 /**
  * Transport for Ireland (TFI / NTA) GTFS-Realtime live vehicles: Bus Éireann (Routes 40, 272, 273, 274, 275, 278, 279,
- * Tralee Town T1/T2) and TFI Local Link Kerry. Free API key at https://developer.nationaltransport.ie/
+ * Dublin Town T1/T2) and TFI Local Link Dublin. Free API key at https://developer.nationaltransport.ie/
  */
 const vehicles = defineAdapter({
   id: 'tfi-vehicles',

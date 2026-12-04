@@ -21,7 +21,7 @@ const buoys = defineAdapter({
       if (!cur || String(row[ix('time')]) > String(cur[ix('time')])) latest.set(id, row);
     }
     const LABELS: Record<string, string> = {
-      M3: 'Atlantic buoy M3 (SW of Kerry)',
+      M3: 'Atlantic buoy M3 (SW of Dublin)',
       M6: 'Deep Atlantic buoy M6 (West of Ireland)',
       M4: 'Atlantic buoy M4 (NW Ireland)',
       M5: 'Celtic Sea buoy M5',
@@ -31,7 +31,7 @@ const buoys = defineAdapter({
     for (const [id, row] of latest) {
       const lat = Number(row[ix('latitude')]), lon = Number(row[ix('longitude')]), t = ts(row[ix('time')]);
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || !t) continue;
-      // Keep Atlantic / SW Ireland buoys relevant to Kerry's coast (M3, M6, M4, M5)
+      // Keep Atlantic / SW Ireland buoys relevant to Dublin's coast (M3, M6, M4, M5)
       if (!['M3', 'M6', 'M4', 'M5'].includes(id)) continue;
       const wave = r1(row[ix('WaveHeight')]), per = r1(row[ix('WavePeriod')]), wdir = r1(row[ix('MeanWaveDirection')]);
       const sst = r1(row[ix('SeaTemperature')]), air = r1(row[ix('AirTemperature')]), pres = r1(row[ix('AtmosphericPressure')]);
@@ -47,7 +47,7 @@ const buoys = defineAdapter({
         },
       });
       if (id === 'M3') {
-        ctx.env('sea', JSON.parse(JSON.stringify({ waveM: wave, periodS: per, dirDeg: wdir, waterTempC: sst, windMps: wspdMps, airTempC: air, pressureHpa: pres, station: 'Marine Institute M3 (SW of Kerry)' })), t, 'observed');
+        ctx.env('sea', JSON.parse(JSON.stringify({ waveM: wave, periodS: per, dirDeg: wdir, waterTempC: sst, windMps: wspdMps, airTempC: air, pressureHpa: pres, station: 'Marine Institute M3 (SW of Dublin)' })), t, 'observed');
       }
     }
     if (!out.length) throw new Error('no Marine Institute buoys reporting');
@@ -55,22 +55,22 @@ const buoys = defineAdapter({
   },
 });
 
-/** Open-Meteo Marine coastal sea state directly in Tralee Bay & Banna Strand (52.31 N, 9.88 W). */
-const traleeBaySea = defineAdapter({
-  id: 'tralee-bay-sea',
+/** Open-Meteo Marine coastal sea state directly in Dublin Bay (53.33 N, 6.12 W). */
+const dublinBaySea = defineAdapter({
+  id: 'dublin-bay-sea',
   intervalMs: 20 * 60e3,
   async poll(ctx) {
-    const d = await ctx.json<any>('https://marine-api.open-meteo.com/v1/marine?latitude=52.31&longitude=-9.88&timeformat=unixtime&current=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,sea_surface_temperature');
-    const c = d.current; if (!c) throw new Error('no Tralee Bay marine data');
+    const d = await ctx.json<any>('https://marine-api.open-meteo.com/v1/marine?latitude=53.33&longitude=-6.12&timeformat=unixtime&current=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,sea_surface_temperature');
+    const c = d.current; if (!c) throw new Error('no Dublin Bay marine data');
     const t = (c.time ?? Math.floor(Date.now() / 1000)) * 1000;
     const waveM = r1(c.wave_height), swellM = r1(c.swell_wave_height), sst = r1(c.sea_surface_temperature);
-    // Only populate env.sea if M3 buoy hasn't reported recently; always expose Tralee Bay buoy entity
+    // Only populate env.sea if M3 buoy hasn't reported recently; always expose Dublin Bay buoy entity
     if (!ctx.getEnv('sea')) {
-      ctx.env('sea', JSON.parse(JSON.stringify({ waveM, periodS: r1(c.wave_period), dirDeg: r1(c.wave_direction), waterTempC: sst, station: 'Tralee Bay (Open-Meteo Marine)' })), t, 'estimated');
+      ctx.env('sea', JSON.parse(JSON.stringify({ waveM, periodS: r1(c.wave_period), dirDeg: r1(c.wave_direction), waterTempC: sst, station: 'Dublin Bay (Open-Meteo Marine)' })), t, 'estimated');
     }
     ctx.setEntities([{
-      id: 'tralee-bay-sea:bay', kind: 'buoy', source: 'tralee-bay-sea', basis: 'estimated',
-      label: 'Tralee Bay & Banna sea state', lat: 52.31, lon: -9.88, t,
+      id: 'dublin-bay-sea:bay', kind: 'buoy', source: 'dublin-bay-sea', basis: 'estimated',
+      label: 'Dublin Bay sea state', lat: 53.33, lon: -6.12, t,
       props: {
         readings: readings([['Wave height', waveM, 'm'], ['Wave period', r1(c.wave_period), 's'], ['Swell', swellM, 'm'], ['Swell period', r1(c.swell_wave_period), 's'], ['Wave dir', r1(c.wave_direction), '°'], ['Sea temp', sst, '°C']]),
         status: 'Modelled coastal sea state · Open-Meteo Marine',
@@ -80,4 +80,4 @@ const traleeBaySea = defineAdapter({
   },
 });
 
-export default [buoys, traleeBaySea];
+export default [buoys, dublinBaySea];

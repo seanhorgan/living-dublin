@@ -23,7 +23,7 @@ const quakes = defineAdapter({
       ev.set(String(f.id), {
         id: 'usgs-earthquakes:' + f.id, kind: 'earthquake', source: 'usgs-earthquakes',
         title: `Magnitude ${mag.toFixed(1)} earthquake, ${place}`,
-        detail: `${km} km from Tralee${Number.isFinite(depth) ? `, ${Math.abs(Math.round(depth))} km deep` : ''}.`,
+        detail: `${km} km from Dublin${Number.isFinite(depth) ? `, ${Math.abs(Math.round(depth))} km deep` : ''}.`,
         lat, lon, place, t, start: t, severity: local ? (mag >= 3.2 ? 2 : mag >= 2.0 ? 1 : 0) : 0,
         basis: now - t < 2 * 864e5 ? 'observed' : 'historical',
         url: p.url || 'https://www.seismicportal.eu/', expires: t + (local ? 30 : 3) * 864e5,
@@ -50,7 +50,7 @@ const dias = defineAdapter({
       ev.push({
         id: 'dias-seismic:' + Buffer.from(link || title).toString('base64url').slice(0, 14),
         kind: 'earthquake', source: 'dias-seismic', basis: now - t < 3 * 864e5 ? 'observed' : 'historical',
-        title, detail: desc || undefined, place: 'Ireland (DIAS INSN)', t, severity: /kerry|munster|cork|clare|limerick/i.test(title + desc) ? 1 : 0,
+        title, detail: desc || undefined, place: 'Ireland (DIAS INSN)', t, severity: /dublin|munster|cork|clare|limerick/i.test(title + desc) ? 1 : 0,
         expires: t + 60 * 864e5, url: link || 'https://www.insn.ie/', props: {},
       });
     }
@@ -58,7 +58,7 @@ const dias = defineAdapter({
   },
 });
 
-/** Weather balloons heard by SondeHub volunteers (including twice-daily launches from Valentia Observatory in Co. Kerry!). */
+/** Weather balloons heard by SondeHub volunteers (including twice-daily launches from Valentia Observatory in Co. Dublin!). */
 const sondes = defineAdapter({
   id: 'radiosondes',
   intervalMs: 2 * 60e3,

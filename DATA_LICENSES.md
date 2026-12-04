@@ -2,13 +2,13 @@
 
 The MIT license covers the code in this repository. It does not cover third-party datasets. Every source retains its own terms; full details live in `registry/*.json` and [DATA_SOURCES.md](DATA_SOURCES.md).
 
-## Baked 3D County Kerry tiles
+## Baked 3D County Dublin tiles
 
 Because the baked tile package combines OpenStreetMap and Overture Maps datasets, **the tile package is offered under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)**. Keep this attribution with it:
 
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL): streets, rail, land use, rivers, lakes, places, building heights (via Geofabrik Ireland & NI extract)
 - [Overture Maps Foundation](https://overturemaps.org/) (ODbL): building footprints and Atlantic coastline polygons
-- Terrain Tiles (Mapzen / AWS Open Data): z13 Terrarium elevation tiles across County Kerry
+- Terrain Tiles (Mapzen / AWS Open Data): z13 Terrarium elevation tiles across County Dublin
 - Transport for Ireland / National Transport Authority (CC BY 4.0): static GTFS rail and bus corridor shapes (Irish Rail, Bus Éireann, Local Link)
 
 ## Live feeds and key terms
@@ -27,8 +27,8 @@ Because the baked tile package combines OpenStreetMap and Overture Maps datasets
 | RainViewer | Free public radar composite tiles with attribution |
 | DIAS / INSN (seismic) | Open public bulletin and IRIS waveform metadata |
 | iNaturalist | Observer-licensed sightings; only summaries and source links shown |
-| Local RSS feeds | Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC, Kerry County Council: headlines, timestamps, and links back to original articles |
+| Local RSS feeds | Dublin Today, Radio Dublin, Siamsa Tíre, Dublin GAA, Dublin FC, Dublin County Council: headlines, timestamps, and links back to original articles |
 | Google Gemini API / Vertex AI | Optional; subject to Gemini API / Google Cloud Terms of Service |
 | Google Maps Platform | Optional (`GOOGLE_MAPS_API_KEY`); subject to Google Maps Platform Terms of Service (no caching of GMP responses in SQLite) |
 
-Living Kerry is an independent open-source project built from [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), not affiliated with Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.
+Living Dublin is an independent open-source project built from [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston), not affiliated with Dublin County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.

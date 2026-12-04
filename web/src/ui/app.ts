@@ -69,19 +69,19 @@ export class App {
     this.opts = new DisplayOptions(en, this.panel);
     const btn = (id: string, icon: string, label: string, fn?: () => void, cls = '') => h('button', { class: 'ib' + (cls ? ' ' + cls : ''), id: 'b-' + id, title: label, 'aria-label': label, onclick: fn ?? (() => this.toggle(id)) }, svg(icon));
     this.root.append(
-      h('header', { class: 'mast' }, h('h1', {}, 'Living Kerry'), h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
+      h('header', { class: 'mast' }, h('h1', {}, 'Living Dublin'), h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
       h('nav', { class: 'rail', 'aria-label': 'Tools' },
-        btn('ask', I.ask, 'Ask Kerry (Gemini)  A', undefined, 'ask-hi'),
+        btn('ask', I.ask, 'Ask Dublin (Gemini)  A', undefined, 'ask-hi'),
         btn('search', I.search, 'Search  /'),
         btn('layers', I.layers, 'Layers  L'),
-        btn('places', I.places, 'Places & Kerry views  P'),
+        btn('places', I.places, 'Places & Dublin views  P'),
         btn('time', I.moon, 'Time of day & playback  T'),
         btn('ambient', I.film, 'Ambient mode  M', () => this.setAmbient(!this.ambient)),
         btn('settings', I.cog, 'Settings'),
         btn('about', I.info, 'About  ?'),
       ),
-      h('section', { class: 'feedbox', 'aria-label': 'Kerry activity' },
-        h('button', { class: 'feedhead', 'aria-expanded': String(this.feedOpen), onclick: (e: Event) => { this.feedOpen = !this.feedOpen; put('feed', this.feedOpen); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(this.feedOpen)); this.feedEl.hidden = !this.feedOpen; } }, 'Kerry activity', h('i')),
+      h('section', { class: 'feedbox', 'aria-label': 'Dublin activity' },
+        h('button', { class: 'feedhead', 'aria-expanded': String(this.feedOpen), onclick: (e: Event) => { this.feedOpen = !this.feedOpen; put('feed', this.feedOpen); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(this.feedOpen)); this.feedEl.hidden = !this.feedOpen; } }, 'Dublin activity', h('i')),
         this.feedEl,
       ),
       this.drawer, this.panel, this.bar, this.status, this.toast,
@@ -135,7 +135,7 @@ export class App {
     if (w?.tempC != null) p.push(`${Math.round(w.tempC)}°C`);
     if (w?.text) p.push(String(w.text)); else if (w?.wx) p.push(w.wx);
     if (w?.windMps > 4) p.push(`${COMP(w.windDir ?? 0)} wind ${Math.round(w.windMps * 3.6)} km/h`);
-    if (tide?.trend && this.clock.isLive) p.push(`Fenit tide ${tide.trend}`);
+    if (tide?.trend && this.clock.isLive) p.push(`Dublin Port tide ${tide.trend}`);
     this.wxEl.textContent = p.join(' · ').replace(/^(-?\d+°C) · (.)/, (_m, a, b) => `${a} · ${b.toUpperCase()}`);
   }
   private renderStatus() {
@@ -176,7 +176,7 @@ export class App {
         const li = h('li', { class: i.c + (had.size && !had.has(i.id) ? ' new' : '') }, h('button', { onclick: i.act }, h('time', {}, ago(now - i.t)), h('span', {}, i.text, i.sub ? h('em', {}, i.sub) : null)));
         (li as any).k = i.id; (li as any).ts = i.t; return li;
       }));
-      if (!items.length) this.feedEl.append(h('li', { class: 'quiet' }, 'Quiet around Tralee right now.'));
+      if (!items.length) this.feedEl.append(h('li', { class: 'quiet' }, 'Quiet around Dublin right now.'));
     } else for (const li of this.feedEl.children) { const tm = li.querySelector('time'); if (tm) tm.textContent = ago(now - (li as any).ts); }
   }
 
@@ -241,7 +241,7 @@ export class App {
     } else {
       for (const r of (p.readings ?? []).slice(0, 10)) rows.push(this.row(r.name, `${r.value}${r.unit ? ' ' + r.unit : ''}`));
       for (const [k, v] of Object.entries(p)) if (!['readings', 'color', 'image', 'url', 'layer', 'venue', 'colors', 'lines', 'names', 'modes', 'stopId', 'path', 'attribution', 'lat', 'lon'].includes(k) && (typeof v === 'string' || typeof v === 'number') && rows.length < 10) rows.push(this.row(k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), String(v)));
-      if (e.kind === 'venue') kick = 'Kerry landmark';
+      if (e.kind === 'venue') kick = 'Dublin landmark';
     }
     const img = safeUrl(p.image), url = safeUrl(p.url);
     return [
@@ -251,7 +251,7 @@ export class App {
       mv ? h('div', { class: 'acts' }, this.en.rig.follow ? h('button', { onclick: () => { this.en.rig.follow = null; this.refreshPanel(true); } }, 'Stop following') : h('button', { class: 'pri', onclick: () => this.follow() }, 'Follow'), url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'More') : null)
         : h('div', { class: 'acts' }, h('button', { onclick: () => this.fly(e.lon, e.lat) }, 'Go there'), url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'More') : null),
       this.prov(e.source, e.t, e.basis),
-      air ? h('p', { class: 'note' }, 'Altitude is compressed above 800 ft so cruising aircraft stay in view above Kerry. Route labels are community-sourced.') : null,
+      air ? h('p', { class: 'note' }, 'Altitude is compressed above 800 ft so cruising aircraft stay in view above Dublin. Route labels are community-sourced.') : null,
     ];
   }
 
@@ -272,10 +272,10 @@ export class App {
   }
 
   private obs(o: Observation): (Node | null)[] {
-    const C = { observed: 'Observed fact', correlation: 'Correlation: these happened together. One may not have caused the other', inferred: o.id.startsWith('gemini:') ? 'Synthesized by Gemini from live Kerry telemetry' : 'Inferred explanation: a plausible link, not a reported fact' } as const;
+    const C = { observed: 'Observed fact', correlation: 'Correlation: these happened together. One may not have caused the other', inferred: o.id.startsWith('gemini:') ? 'Synthesized by Gemini from live Dublin telemetry' : 'Inferred explanation: a plausible link, not a reported fact' } as const;
     const ev = o.evidence.map((id) => this.live.events.get(id) ?? this.live.entities.get(id)).filter(Boolean) as (CityEvent | Entity)[];
     return [
-      h('p', { class: 'kick' }, o.id.startsWith('gemini:') ? 'Gemini Town Briefing' : 'Kerry activity'),
+      h('p', { class: 'kick' }, o.id.startsWith('gemini:') ? 'Gemini Town Briefing' : 'Dublin activity'),
       h('h2', { class: 'obs' }, o.text),
       h('p', { class: 'cert ' + o.certainty }, C[o.certainty]),
       ev.length ? h('div', { class: 'ev' }, h('h3', {}, 'Based on'), ...ev.slice(0, 8).map((e) => h('button', { onclick: () => this.select('title' in e ? { t: 'event', id: e.id } : { t: 'entity', id: e.id }, true) }, 'title' in e ? e.title : e.label))) : null,
@@ -345,13 +345,13 @@ export class App {
   }
   close() { this.open = ''; this.drawer.hidden = true; this.drawer.replaceChildren(); document.querySelectorAll('.ib.on').forEach((b) => b.classList.remove('on')); (document.activeElement as HTMLElement)?.blur?.(); }
 
-  // ------------------------------------------------------------ Ask Kerry (Gemini)
+  // ------------------------------------------------------------ Ask Dublin (Gemini)
   private renderAsk() {
     const modeLabel = this.geminiInfo?.enabled
       ? `${this.geminiInfo.model}${this.geminiInfo.mode === 'vertex' ? ' · Vertex AI' : ''}`
       : 'Live telemetry mode';
     const badge = h('span', { class: 'ask-badge' + (this.geminiInfo?.enabled ? '' : ' off') }, modeLabel);
-    const inp = h('input', { type: 'text', placeholder: 'Ask about Kerry weather, tides, trains, events…', 'aria-label': 'Ask Living Kerry', value: this.askLast?.q ?? '', autocomplete: 'off' }) as HTMLInputElement;
+    const inp = h('input', { type: 'text', placeholder: 'Ask about Dublin weather, tides, trains, events…', 'aria-label': 'Ask Living Dublin', value: this.askLast?.q ?? '', autocomplete: 'off' }) as HTMLInputElement;
     const submitBtn = h('button', { type: 'submit' }, 'Ask') as HTMLButtonElement;
     const searchCb = h('input', { type: 'checkbox', checked: this.askSearch, onchange: () => { this.askSearch = searchCb.checked; } }) as HTMLInputElement;
     const out = h('div', { class: 'ask-out', hidden: !this.askLast });
@@ -374,7 +374,7 @@ export class App {
       inp.value = clean;
       submitBtn.disabled = true; submitBtn.textContent = '…';
       out.hidden = false;
-      out.replaceChildren(h('p', { class: 'quiet' }, 'Checking live Kerry feeds…'));
+      out.replaceChildren(h('p', { class: 'quiet' }, 'Checking live Dublin feeds…'));
       try {
         const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: clean, search: this.askSearch }) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -382,7 +382,7 @@ export class App {
         this.askLast = { q: clean, res: data };
         if (this.open === 'ask') showResult(data);
       } catch (e: any) {
-        if (this.open === 'ask') out.replaceChildren(h('p', { class: 'quiet' }, `Could not reach Ask Kerry (${e?.message ?? 'error'}).`));
+        if (this.open === 'ask') out.replaceChildren(h('p', { class: 'quiet' }, `Could not reach Ask Dublin (${e?.message ?? 'error'}).`));
       } finally {
         submitBtn.disabled = false; submitBtn.textContent = 'Ask';
       }
@@ -390,15 +390,15 @@ export class App {
 
     const form = h('form', { class: 'ask-form', onsubmit: (e: Event) => { e.preventDefault(); void runAsk(inp.value); } }, inp, submitBtn);
     const prompts = [
-      'Weather and Fenit tide right now?',
-      'Any trains or flights near Tralee?',
-      'Good conditions to walk Banna Strand?',
-      'What is happening in Tralee today?',
+      'Weather and Dublin Port tide right now?',
+      'Any DART delays or flights into Dublin Airport?',
+      'Good conditions to walk the Bull Island?',
+      'What is happening in Dublin today?',
     ];
 
     this.drawer.replaceChildren(
-      h('div', { class: 'dh' }, h('h2', {}, 'Ask Kerry'), badge),
-      h('p', { class: 'quiet' }, 'Grounded in live Met Éireann, OPW river, Marine Institute tide, Irish Rail, ADS-B, AIS, and local Kerry feeds.'),
+      h('div', { class: 'dh' }, h('h2', {}, 'Ask Dublin'), badge),
+      h('p', { class: 'quiet' }, 'Grounded in live Met Éireann, OPW river, Marine Institute tide, Irish Rail, ADS-B, AIS, and local Dublin feeds.'),
       form,
       h('label', { class: 'ask-opt' }, searchCb, h('span', {}, 'Include Google Search grounding (when Gemini is enabled)')),
       h('div', { class: 'chips' }, ...prompts.map((p) => h('button', { onclick: () => void runAsk(p) }, p))),
@@ -431,7 +431,7 @@ export class App {
     let first: (() => void) | null = null;
     const run = () => {
       const q = inp.value.trim().toLowerCase(), hits: { n: string; s: string; w: number; f: () => void }[] = [];
-      if (q.length < 1) { out.replaceChildren(h('li', { class: 'hint' }, 'Try "Blennerville", "Fenit", "Austin Stack Park", "Irish Rail", "RYR" or "tide".')); first = null; return; }
+      if (q.length < 1) { out.replaceChildren(h('li', { class: 'hint' }, 'Try "Howth", "Croke Park", "Shelbourne Park", "Irish Rail", "RYR" or "tide".')); first = null; return; }
       const sc = (s: string) => { const t = s.toLowerCase(); return t === q ? 5 : t.startsWith(q) ? 3 : t.includes(' ' + q) ? 2 : t.includes(q) ? 1 : 0; };
       for (const e of this.live.entities.values()) {
         const p = e.props as any, mv = MOVING.has(e.kind), nm = mv && e.kind !== 'aircraft' && e.kind !== 'vessel' ? `${e.label}${p.to ? ' (' + p.to + ')' : ''}` : e.label;
@@ -458,7 +458,7 @@ export class App {
     const saved: { n: string; p: Pose }[] = get('views', []);
     const go = (p: Partial<Pose>) => this.en.rig.flyTo(p);
     this.drawer.replaceChildren(
-      h('div', { class: 'dh' }, h('h2', {}, 'Kerry views')),
+      h('div', { class: 'dh' }, h('h2', {}, 'Dublin views')),
       h('div', { class: 'chips' }, ...VIEWS.map(([n, p]) => h('button', { onclick: () => go(p) }, n))),
       h('div', { class: 'dh' }, h('h2', {}, 'Saved'), h('button', { onclick: () => { const n = this.nearName(); saved.push({ n, p: { ...this.en.rig.goal } }); put('views', saved.slice(-24)); this.renderPlaces(); } }, 'Save this view')),
       saved.length ? h('ul', { class: 'res' }, ...saved.map((s, i) => h('li', { class: 'sv' }, h('button', { onclick: () => go(s.p) }, h('span', {}, s.n)), h('button', { class: 'del', 'aria-label': 'Remove ' + s.n, onclick: () => { saved.splice(i, 1); put('views', saved); this.renderPlaces(); } }, svg(I.x, 12))))) : h('p', { class: 'quiet' }, 'None yet.'),
@@ -482,7 +482,7 @@ export class App {
     this.drawer.replaceChildren(
       h('div', { class: 'dh' }, h('h2', {}, 'Light'), h('button', { class: c.lightOffset == null ? 'on' : '', onclick: () => { c.setLight(null); this.renderTime(); } }, 'Real time')),
       h('input', { type: 'range', min: 0, max: 24, step: 0.05, value: String(hr), 'aria-label': 'Time of day for lighting', oninput: (e: Event) => { c.setLight(+(e.target as HTMLInputElement).value); (this.drawer.querySelector('.lt') as HTMLElement).textContent = 'Preview: lighting only. Vehicles and events stay live.'; } }),
-      h('p', { class: 'quiet lt' }, c.lightOffset == null ? 'Following the real sun over Tralee and Kerry.' : 'Preview: lighting only. Vehicles and events stay live.'),
+      h('p', { class: 'quiet lt' }, c.lightOffset == null ? 'Following the real sun over Dublin and Dublin.' : 'Preview: lighting only. Vehicles and events stay live.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Season & weather preview')),
       h('div', { class: 'chips' }, ...([['Actual', null], ['Spring', 'spring'], ['Summer', 'summer'], ['Autumn', 'autumn'], ['Snow', 'snow'], ['Rain', 'rain'], ['Fog', 'fog']] as const).map(([n, k]) => h('button', { class: c.preview === k ? 'on' : '', onclick: () => { c.preview = k; c.fire(); this.renderTime(); } }, n))),
       h('div', { class: 'dh' }, h('h2', {}, 'Playback')),
@@ -513,7 +513,7 @@ export class App {
     l.sort((a, b) => ord[st(a)] - ord[st(b)] || a.name.localeCompare(b.name));
     const c = (f: (r: (typeof l)[0]) => boolean) => l.filter(f).length;
     const list = h('div', { class: 'src' }), draw = () => list.replaceChildren(...l.filter((r) => !this.srcQ || `${r.name} ${r.provider} ${r.category} ${r.status} ${r.class}`.toLowerCase().includes(this.srcQ)).slice(0, 400).map((r) => h('details', { class: 's-' + st(r) }, h('summary', {}, h('i'), h('span', {}, r.name), h('em', {}, r.health?.lastSuccess ? ago(now - r.health.lastSuccess) : st(r) === 'dormant' ? 'needs key' : r.status === 'integrated' ? '-' : r.status)), h('dl', {}, ...([this.row('Provider', r.provider), this.row('Class', r.class), this.row('Status', r.health?.error ? `${st(r)}: ${r.health.error}` : st(r) === 'none' ? r.status : st(r)), this.row('Newest data', r.health?.newestObservation ? `${ago(now - r.health.newestObservation)} old` : null), this.row('Response', r.health?.latencyMs ? `${r.health.latencyMs} ms` : r.observedLatency), this.row('Reliability', r.reliability != null ? `${(r.reliability * 100).toFixed(0)}% of polls` : null), this.row('Updates', r.updateFrequency), this.row('Access', [r.auth, r.pricing].filter(Boolean).join('; ')), this.row('Limits', r.rateLimit), this.row('License', r.license), this.row('Tested', r.tested ? `${r.tested.at}: ${r.tested.result}` : null), this.row('Caveats', r.limitations), this.row('To activate', r.activation)].filter(Boolean) as Node[])), safeUrl(r.docs) ? h('a', { href: safeUrl(r.docs), target: '_blank', rel: 'noopener noreferrer' }, 'Documentation') : null)));
-    this.drawer.append(h('p', { class: 'quiet' }, `${c((r) => st(r) === 'ok')} live, ${c((r) => st(r) === 'stale' || st(r) === 'error')} failing, ${c((r) => st(r) === 'dormant')} waiting for a key, ${c((r) => r.status === 'baked')} baked into Kerry. ${l.length} catalogued in all.`), h('input', { type: 'search', placeholder: 'Filter sources', 'aria-label': 'Filter sources', value: this.srcQ, oninput: (e: Event) => { this.srcQ = (e.target as HTMLInputElement).value.toLowerCase(); draw(); } }), list);
+    this.drawer.append(h('p', { class: 'quiet' }, `${c((r) => st(r) === 'ok')} live, ${c((r) => st(r) === 'stale' || st(r) === 'error')} failing, ${c((r) => st(r) === 'dormant')} waiting for a key, ${c((r) => r.status === 'baked')} baked into Dublin. ${l.length} catalogued in all.`), h('input', { type: 'search', placeholder: 'Filter sources', 'aria-label': 'Filter sources', value: this.srcQ, oninput: (e: Event) => { this.srcQ = (e.target as HTMLInputElement).value.toLowerCase(); draw(); } }), list);
     draw();
   }
 
@@ -527,7 +527,7 @@ export class App {
       h('p', { class: 'quiet diag', title: 'Graphics in use' }, this.en.diag()),
       h('p', { class: 'quiet' }, 'Notifications cover Met Éireann severe weather warnings and major disruptions while this tab is open.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Controls')),
-      h('dl', { class: 'keys' }, ...([['Drag', 'Pan'], ['Right-drag', 'Rotate and tilt'], ['Scroll, pinch', 'Zoom'], ['W A S D', 'Move'], ['Q E, R F', 'Turn, tilt'], ['N', 'Face north'], ['A', 'Ask Kerry (Gemini)'], ['M', 'Ambient mode'], ['H', 'Hide interface'], ['/', 'Search']].map(([a, b]) => this.row(a, b)) as Node[])),
+      h('dl', { class: 'keys' }, ...([['Drag', 'Pan'], ['Right-drag', 'Rotate and tilt'], ['Scroll, pinch', 'Zoom'], ['W A S D', 'Move'], ['Q E, R F', 'Turn, tilt'], ['N', 'Face north'], ['A', 'Ask Dublin (Gemini)'], ['M', 'Ambient mode'], ['H', 'Hide interface'], ['/', 'Search']].map(([a, b]) => this.row(a, b)) as Node[])),
     );
   }
 
@@ -543,19 +543,19 @@ export class App {
 
   private renderAbout() {
     this.drawer.replaceChildren(
-      h('div', { class: 'dh' }, h('h2', {}, 'About Living Kerry')),
-      h('p', {}, 'A live 3D miniature of County Kerry, Ireland: from Fenit Harbour, Banna Strand, and Blennerville Windmill across the Slieve Mish Mountains to Listowel, Kerry Airport, Killarney, and Dingle. Irish Rail trains, aircraft, Atlantic tides, Kerry rivers, and weather follow live open feeds, with optional Google Gemini synthesis and Google Maps Platform layers.'),
+      h('div', { class: 'dh' }, h('h2', {}, 'About Living Dublin')),
+      h('p', {}, 'A live 3D miniature of County Dublin, Ireland: from Dublin Port and the Liffey quays out to Howth Head, north to Malahide, Swords and Balbriggan, south to Dún Laoghaire, Dalkey and Killiney, and up to the Dublin Mountains. DART and InterCity trains, aircraft into Dublin Airport, Dublin Bay tides, Liffey and Dodder rivers, and weather follow live open feeds, with optional Google Gemini synthesis and Google Maps Platform layers.'),
       h('div', { class: 'dh' }, h('h2', {}, 'How it knows')),
       this.legend(),
       h('p', { class: 'quiet' }, 'Click anything to see its source and age. Terrain and building footprints come from open map datasets; colours, windows, and woodland canopies are stylized.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Getting around')),
-      h('p', { class: 'credits' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, twist to turn, drag two fingers up or down to tilt. Tap anything. Double-tap a vehicle to ride along.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Click anything. Double-click a vehicle to ride along. Press A for Ask Kerry (Gemini), / to search, M for ambient mode.'),
+      h('p', { class: 'credits' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, twist to turn, drag two fingers up or down to tilt. Tap anything. Double-tap a vehicle to ride along.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Click anything. Double-click a vehicle to ride along. Press A for Ask Dublin (Gemini), / to search, M for ambient mode.'),
       h('div', { class: 'dh' }, h('h2', {}, 'Sources & credits')),
-      h('p', { class: 'credits' }, 'Map & terrain: © ', this.a('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'), ', ', this.a('Overture Maps Foundation', 'https://overturemaps.org/'), ', AWS Terrain Tiles (Mapzen Terrarium). Weather & water: ', this.a('Met Éireann', 'https://www.met.ie/'), ', ', this.a('OPW WaterLevel.ie', 'https://waterlevel.ie/'), ', ', this.a('Marine Institute Ireland', 'https://www.marine.ie/'), ', ', this.a('EPA Ireland', 'https://www.beaches.ie/'), ', ', this.a('Open-Meteo', 'https://open-meteo.com/'), ', RainViewer. Transport: ', this.a('Iarnród Éireann', 'https://www.irishrail.ie/'), ', ', this.a('Transport for Ireland', 'https://www.transportforireland.ie/'), ', ', this.a('adsb.fi', 'https://adsb.fi/'), ', ', this.a('adsb.lol', 'https://adsb.lol/'), ', Open Waters AIS. Civic & culture: DHLGH National Planning, Kerry County Council, Tralee Today, Radio Kerry, Siamsa Tíre, Kerry GAA, Kerry FC. Science: ', this.a('DIAS INSN', 'https://www.insn.ie/'), ', ', this.a('iNaturalist', 'https://www.inaturalist.org/'), ', CelesTrak, RIPE NCC. AI & optional cloud layers: Google Gemini (', this.a('@google/genai', 'https://ai.google.dev/'), ') and Google Maps Platform.'),
+      h('p', { class: 'credits' }, 'Map & terrain: © ', this.a('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'), ', ', this.a('Overture Maps Foundation', 'https://overturemaps.org/'), ', AWS Terrain Tiles (Mapzen Terrarium). Weather & water: ', this.a('Met Éireann', 'https://www.met.ie/'), ', ', this.a('OPW WaterLevel.ie', 'https://waterlevel.ie/'), ', ', this.a('Marine Institute Ireland', 'https://www.marine.ie/'), ', ', this.a('EPA Ireland', 'https://www.beaches.ie/'), ', ', this.a('Open-Meteo', 'https://open-meteo.com/'), ', RainViewer. Transport: ', this.a('Iarnród Éireann', 'https://www.irishrail.ie/'), ', ', this.a('Transport for Ireland', 'https://www.transportforireland.ie/'), ', ', this.a('adsb.fi', 'https://adsb.fi/'), ', ', this.a('adsb.lol', 'https://adsb.lol/'), ', Open Waters AIS. Civic & culture: DHLGH National Planning, Dublin City/Fingal/South Dublin/DLR councils, RT\u00c9 News \u00b7 Dublin, The Liberty, Extra.ie, Dublin GAA, St Vincents, Lucan Sarsfields, Thomas Davis, Shamrock Rovers, Shelbourne Park. Science: ', this.a('DIAS INSN', 'https://www.insn.ie/'), ', ', this.a('iNaturalist', 'https://www.inaturalist.org/'), ', CelesTrak, RIPE NCC. AI & optional cloud layers: Google Gemini (', this.a('@google/genai', 'https://ai.google.dev/'), ') and Google Maps Platform.'),
       h('p', { class: 'credits' }, h('button', { class: 'lk', onclick: () => { this.close(); this.toggle('sources'); } }, 'All data sources and live status')),
       h('div', { class: 'dh' }, h('h2', {}, 'Open-source project')),
-      h('p', { class: 'credits' }, 'Transformed for County Kerry from ', this.a('RealMithrandir/living-boston', 'https://github.com/RealMithrandir/living-boston'), '. Not affiliated with Kerry County Council, Iarnród Éireann, Met Éireann, or any data provider. Not for navigation, maritime safety, or travel decisions.'),
-      h('p', { class: 'credits' }, 'Source code: ', this.a('seanhorgan/living-kerry', 'https://github.com/seanhorgan/living-kerry'), '.'),
+      h('p', { class: 'credits' }, 'Transformed for County Dublin from ', this.a('RealMithrandir/living-boston', 'https://github.com/RealMithrandir/living-boston'), '. Not affiliated with Dublin City Council, Fingal, South Dublin or D\u00fan Laoghaire-Rathdown councils, Iarnr\u00f3d \u00c9ireann, Met \u00c9ireann, or any data provider. Not for navigation, maritime safety, or travel decisions.'),
+      h('p', { class: 'credits' }, 'Source code: ', this.a('seanhorgan/living-dublin', 'https://github.com/seanhorgan/living-dublin'), '.'),
     );
   }
 
@@ -564,9 +564,9 @@ export class App {
     if (get('met', false) || this.ambient) return;
     const go = () => { put('met', true); c.remove(); };
     const c = h('section', { class: 'card', 'aria-label': 'Welcome' },
-      h('p', {}, 'Live County Kerry: Irish Rail, aircraft over Kerry Airport, Fenit tides, OPW rivers, and Met Éireann weather moving in real time.'),
-      h('p', { class: 'quiet' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Press A to Ask Kerry with Gemini.'),
-      h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('ask'); } }, 'Ask Kerry'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About')),
+      h('p', {}, 'Live County Dublin: DART and InterCity trains, aircraft into Dublin Airport, Dublin Port tides, Liffey and Dodder river gauges, and Met Éireann weather moving in real time.'),
+      h('p', { class: 'quiet' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom. Press A to Ask Dublin with Gemini.'),
+      h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('ask'); } }, 'Ask Dublin'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About')),
     );
     this.root.append(c);
     setTimeout(() => { if (c.isConnected) { c.classList.add('bye'); setTimeout(go, 900); } }, 26000);
@@ -612,20 +612,22 @@ export class App {
 const pt = (lat: number, lon: number, dist: number, az: number, tilt: number): Partial<Pose> => ({ x: toX(lon), z: toZ(lat), dist, az, tilt });
 
 export const VIEWS: [string, Partial<Pose>][] = [
-  ['Tralee Town', pt(52.2705, -9.7045, 4200, 245, 28)],
-  ['Whole Region', pt(52.255, -9.76, 68000, 0, 56)],
-  ['Blennerville Windmill', pt(52.2577, -9.7385, 1600, 255, 26)],
-  ['Tralee Town Park', pt(52.2673, -9.7082, 1400, 225, 34)],
-  ['Austin Stack Park', pt(52.2738, -9.6968, 1300, 310, 36)],
-  ['Fenit Harbour', pt(52.2712, -9.8644, 3400, 285, 26)],
-  ['Banna Strand', pt(52.3412, -9.8355, 5800, 230, 26)],
-  ['Tralee Bay', pt(52.258, -9.845, 15000, 260, 25)],
-  ['Slieve Mish', pt(52.212, -9.78, 14000, 195, 24)],
-  ['Ballyheigue', pt(52.3878, -9.8355, 5400, 260, 26)],
-  ['Ardfert', pt(52.3271, -9.7824, 2400, 290, 34)],
-  ['Kerry Airport', pt(52.1809, -9.5238, 4200, 265, 30)],
-  ['Listowel', pt(52.4446, -9.4856, 3600, 320, 32)],
-  ['Castleisland', pt(52.2286, -9.4648, 3200, 285, 32)],
-  ['Killarney & Lakes', pt(52.046, -9.52, 11500, 230, 26)],
-  ['Dingle Harbour', pt(52.1394, -10.2731, 4400, 210, 28)],
+  ['Dublin City Centre', pt(53.3498, -6.2603, 4200, 20, 28)],
+  ['County Dublin', pt(53.40, -6.27, 52000, 20, 56)],
+  ['Croke Park', pt(53.3607, -6.2514, 1500, 200, 32)],
+  ['Aviva Stadium', pt(53.3352, -6.2284, 1600, 210, 30)],
+  ['Shelbourne Park', pt(53.3360, -6.2253, 1400, 240, 30)],
+  ['Docklands & the Liffey', pt(53.3450, -6.2200, 3000, 250, 30)],
+  ['Trinity & Grafton Street', pt(53.3438, -6.2580, 1300, 190, 30)],
+  ['Phoenix Park', pt(53.3590, -6.3100, 5000, 200, 26)],
+  ['Howth Head', pt(53.3729, -6.0600, 6000, 300, 30)],
+  ['Malahide', pt(53.4440, -6.1640, 4000, 200, 28)],
+  ['Portmarnock & Velvet Strand', pt(53.4150, -6.1300, 4500, 250, 26)],
+  ['Clontarf & Bull Island', pt(53.3660, -6.1500, 4500, 240, 26)],
+  ['Dublin Airport', pt(53.4213, -6.2701, 4200, 265, 30)],
+  ['D\u00fan Laoghaire', pt(53.2930, -6.1340, 3000, 290, 28)],
+  ['Dalkey & Killiney', pt(53.2700, -6.1100, 4200, 280, 28)],
+  ['Tallaght', pt(53.2836, -6.3735, 3600, 220, 30)],
+  ['Dublin Mountains', pt(53.2450, -6.2450, 12000, 340, 26)],
+  ['North County \u2014 Swords & Balbriggan', pt(53.50, -6.18, 14000, 300, 30)],
 ];

@@ -17,33 +17,33 @@ import { h, hourIn } from './ui/dom.ts';
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;
 const prog = (s: string, k: number) => { boot.querySelector('p')!.textContent = s; ink.style.strokeDashoffset = String(1 - Math.min(1, k)); };
-prog('Laying out the streets of Kerry', 0.06);
+prog('Laying out the streets of Dublin', 0.06);
 /** Shown when the 3D scene cannot run here, with an option to retry anyway. */
 function fallback(why: string, retry: boolean): never {
-  const f = h('div', { class: 'fall' }, h('div', {}, h('h1', {}, 'Living Kerry'), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lt.force', '1'); sessionStorage.removeItem('lt.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
+  const f = h('div', { class: 'fall' }, h('div', {}, h('h1', {}, 'Living Dublin'), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lt.force', '1'); sessionStorage.removeItem('lt.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
   document.body.append(f); boot.remove(); (window as any).lt = { fallback: why }; throw new Error(why);
 }
 const sess = (k: string) => { try { return sessionStorage.getItem('lt.' + k); } catch { return null; } };
-if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out of graphics memory while drawing Kerry.', true);
+if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out of graphics memory while drawing Dublin.', true);
 const pref = (k: string, d: any) => { try { return JSON.parse(localStorage.getItem('lt.' + k) ?? 'null') ?? d; } catch { return d; } };
 const canvas = document.getElementById('city') as HTMLCanvasElement;
 let en!: Engine;
-try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live 3D map would crawl.' : 'Living Kerry needs WebGL 2, which this browser does not offer.', e instanceof SoftwareOnly); }
+try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live 3D map would crawl.' : 'Living Dublin needs WebGL 2, which this browser does not offer.', e instanceof SoftwareOnly); }
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
-// First view: Tralee Town Centre & Town Park in the foreground, looking WSW over Blennerville Windmill, Slieve Mish & Tralee Bay
-// Open on the county, not the town: the bake covers 51.57-52.58N, -10.53..-9.02E, whose centre is
-// about 5 km west and 22 km south of Tralee in the local metric frame (x east, z south).
-const COUNTY = { x: -5000, z: 21800 };
-const OPENING = isPhone() ? { ...COUNTY, dist: 40000, az: 245, tilt: 34 } : { ...COUNTY, dist: 34000, az: 245, tilt: 38 };
+// First view: open on the city and the bay — the Liffey quays in the foreground, Dublin Bay, the North
+// Bull and Howth to the right, the mountains behind. The bake covers 53.17-53.63N, -6.58..-5.95E, whose
+// centre is ~5 km north of the GPO in the local metric frame (x east, z south).
+const COUNTY = { x: -400, z: -1400 };
+const OPENING = isPhone() ? { ...COUNTY, dist: 26000, az: 22, tilt: 32 } : { ...COUNTY, dist: 22000, az: 22, tilt: 36 };
 const OPEN_FROM = { dist: OPENING.dist * 1.24, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
 // Shareable camera in the URL hash
 const hash = /^#([-\d.]+),([-\d.]+),([\d.]+),([-\d.]+),([\d.]+)/.exec(location.hash);
 en.rig.snap(hash ? { x: +hash[1], z: +hash[2], dist: +hash[3], az: +hash[4], tilt: +hash[5] } : { ...OPENING, ...OPEN_FROM });
-try { await en.city.init((s) => prog(s === 'terrain' ? 'Raising Slieve Mish and Tralee Bay' : s, 0.3)); } catch (e) { prog('The Kerry map tiles could not be loaded. Retrying shortly.', 0.06); setTimeout(() => location.reload(), 12000); throw e; }
-prog('Connecting to live Kerry feeds', 0.5);
+try { await en.city.init((s) => prog(s === 'terrain' ? 'Raising the Dublin Mountains and Dublin Bay' : s, 0.3)); } catch (e) { prog('The Dublin map tiles could not be loaded. Retrying shortly.', 0.06); setTimeout(() => location.reload(), 12000); throw e; }
+prog('Connecting to live Dublin feeds', 0.5);
 const live = new Live(), fleet = new Fleet(en), world = new World(en, live, fleet), weather = new Weather(en), labels = new Labels(en), clock = new Clock(live, fleet, world); world.time = () => clock.now();
 document.body.insertBefore(labels.el, document.getElementById('ui')); labels.on = pref('labels', true);
-// RainViewer radar drape (elevated to 1150 m to clear Slieve Mish & Brandon peaks)
+// RainViewer radar drape (elevated to 1150 m to clear the Dublin Mountains and the city skyline)
 const radar = () => { const on = layer('radar').on, r: any = live.get('radar'), m = weather.radar, u = r?.url, b = r?.bounds; m.visible = false; if (!on || !u || !b || u.includes('{')) return; const [w, s, e, n] = Array.isArray(b) ? b : [b.west, b.south, b.east, b.north]; new THREE.TextureLoader().load('/api/img?u=' + encodeURIComponent(u), (t) => { (m.material as THREE.ShaderMaterial).uniforms.t.value?.dispose?.(); (m.material as THREE.ShaderMaterial).uniforms.t.value = t; const x0 = toX(w), x1 = toX(e), z0 = toZ(n), z1 = toZ(s); m.position.set((x0 + x1) / 2, 1150, (z0 + z1) / 2); m.scale.set(x1 - x0, 1, z1 - z0); m.visible = layer('radar').on; }); };
 // Local area outline
 const hoodLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe9c98c, transparent: true, opacity: 0.9, depthTest: false })); hoodLine.renderOrder = 46; hoodLine.frustumCulled = false; hoodLine.visible = false; en.scene.add(hoodLine);
@@ -58,29 +58,27 @@ fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) =>
   app.streets = d.streets.map((s: any) => [s[0], s[1], -s[2]]);
   for (const q of en.city.meta.hoods) L.push({ n: q.n, x: q.x, z: -q.y, rank: 20 - Math.min(9, q.a / 4e6), cls: 'hood', lo: 1.5, hi: 26, pad: 22 });
   const names = new Set(en.city.meta.hoods.map((q) => q.n));
-  const MAJOR_TOWNS = /^(Killarney|Listowel|Dingle|Castleisland|Killorglin|Fenit|Ballyheigue|Ardfert|Castlegregory|Farranfore|Blennerville|Abbeydorney|Castlemaine|Banna)$/i;
+  const MAJOR_TOWNS = /^(Howth|Malahide|Swords|Skerries|Balbriggan|Donabate|Portmarnock|Rush|Lusk|Clontarf|Raheny|Sutton|Drumcondra|Glasnevin|Finglas|Ballymun|Santry|Coolock|Artane|Cabra|Phibsborough|Smithfield|Inchicore|Ballyfermot|Crumlin|Drimnagh|Rathmines|Rathgar|Ranelagh|Terenure|Templeogue|Firhouse|Tallaght|Clondalkin|Lucan|Palmerstown|Blanchardstown|Castleknock|Mulhuddart|Ballsbridge|Donnybrook|Sandymount|Ringsend|Irishtown|Blackrock|Booterstown|Stillorgan|Dundrum|Sandyford|D\u00fan Laoghaire|Dalkey|Killiney|Shankill|Rathfarnham|Glencullen|Stepaside|Cabinteely|Clonskeagh|Churchtown)$/i;
   for (const p of d.places) {
-    if (p.n === 'Tralee') L.push({ n: 'Tralee', x: p.x, z: -p.y, rank: 0, cls: 'city', lo: 6, hi: 400 });
+    if (p.n === 'Dublin') L.push({ n: 'Dublin', x: p.x, z: -p.y, rank: 0, cls: 'city', lo: 6, hi: 400 });
     else if (p.k === 'city' || p.k === 'town' || MAJOR_TOWNS.test(p.n)) L.push({ n: p.n, x: p.x, z: -p.y, rank: p.k === 'town' ? 6 : 10, cls: 'town', lo: 2, hi: 95 });
     else if (p.k === 'island' || p.k === 'islet') L.push({ n: p.n, x: p.x, z: -p.y, rank: 26, cls: 'isl', lo: 0.8, hi: 16 });
     else if (!names.has(p.n) && ['suburb', 'neighbourhood', 'village', 'quarter', 'hamlet', 'square'].includes(p.k)) L.push({ n: p.n, x: p.x, z: -p.y, rank: p.k === 'village' ? 22 : 34, cls: 'sub', lo: 0.6, hi: p.k === 'village' ? 14 : 5 });
   }
   const WATERS: [string, number, number, number][] = [
-    ['Tralee Bay', 52.258, -9.845, 80],
-    ['Barrow Harbour', 52.301, -9.835, 22],
-    ['Castlemaine Harbour', 52.14, -9.88, 60],
-    ['Brandon Bay', 52.285, -10.08, 70],
-    ['Dingle Bay', 52.08, -10.16, 120],
-    ['Shannon Estuary', 52.50, -9.58, 90],
-    ['Lough Leane', 52.035, -9.55, 55],
-    ['River Lee', 52.265, -9.67, 10],
-    ['Tralee Ship Canal', 52.261, -9.726, 7],
-    ['River Maine', 52.17, -9.69, 20],
-    ['River Feale', 52.44, -9.51, 24],
-    ['River Laune', 52.10, -9.76, 22],
-    ['Slieve Mish', 52.212, -9.79, 65],
+    ['Dublin Bay', 53.330, -6.120, 90],
+    ['River Liffey', 53.347, -6.320, 12],
+    ['River Tolka', 53.368, -6.245, 10],
+    ['River Dodder', 53.318, -6.255, 10],
+    ['Grand Canal', 53.335, -6.285, 6],
+    ['Royal Canal', 53.365, -6.310, 6],
+    ['North Bull Island', 53.368, -6.140, 25],
+    ['Killiney Bay', 53.255, -6.100, 40],
+    ['Dublin Port', 53.345, -6.205, 30],
+    ['Howth Sound', 53.390, -6.080, 35],
+    ['Dublin Mountains', 53.242, -6.270, 62],
   ];
-  for (const [n, lat, lon, hi] of WATERS) L.push({ n, x: toX(lon), z: toZ(lat), rank: 12, cls: n === 'Slieve Mish' ? 'hood' : 'water', lo: 0.8, hi });
+  for (const [n, lat, lon, hi] of WATERS) L.push({ n, x: toX(lon), z: toZ(lat), rank: 12, cls: n === 'Dublin Mountains' ? 'hood' : 'water', lo: 0.8, hi });
   const top = d.poi.filter((p: any) => p.w && /museum|attraction|stadium|university|library|monument|lighthouse|theatre|park|fort|castle|windmill|peak|aerodrome|college|hospital/.test(p.k)).sort((a: any, b: any) => b.a - a.a);
   const seen = new Set<string>(); let i = 0;
   for (const p of top) {
@@ -128,7 +126,7 @@ en.onFrame.push((dt, now) => {
     boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
     if (!hash) en.rig.flyTo(OPENING, 7);
     setTimeout(() => app.welcome(), hash ? 2500 : 5200);
-  } else if (!boot.classList.contains('out')) prog(live.connected ? 'Shaping Tralee & Kerry' : 'Connecting to live Kerry feeds', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 60));
+  } else if (!boot.classList.contains('out')) prog(live.connected ? 'Shaping Dublin & Dublin' : 'Connecting to live Dublin feeds', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 60));
   if (now - skyT > 1500) {
     skyT = now; const p = en.rig.goal, n = `#${p.x.toFixed(0)},${p.z.toFixed(0)},${p.dist.toFixed(0)},${(((p.az % 360) + 360) % 360).toFixed(0)},${p.tilt.toFixed(0)}`;
     if (n !== location.hash && !app.ambient && boot.classList.contains('out')) history.replaceState(null, '', n);

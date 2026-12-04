@@ -4,7 +4,7 @@ import { CENTER, type Entity } from '../../../../shared/model.ts';
 const rows = (t: string) => csv(t).slice(1);
 const enc = (q: string) => q.replace(/>/g, '%3E').replace(/</g, '%3C').replace(/"/g, '%22');
 
-/** Euro-Argo profiling floats drifting in the North Atlantic west of County Kerry. */
+/** Euro-Argo profiling floats drifting in the North Atlantic west of County Dublin. */
 const argo = defineAdapter({
   id: 'argo-floats',
   intervalMs: 6 * 3600e3,
@@ -22,7 +22,7 @@ const argo = defineAdapter({
   },
 });
 
-/** Satellite sea-surface temperature sampled across Tralee Bay & the Kerry Atlantic approaches. */
+/** Satellite sea-surface temperature sampled across Dublin Bay & the Dublin Atlantic approaches. */
 const sst = defineAdapter({
   id: 'mur-sst',
   intervalMs: 6 * 3600e3,
@@ -30,7 +30,7 @@ const sst = defineAdapter({
     const q = 'analysed_sst[(last)][(52.0):15:(52.6)][(-10.8):15:(-9.7)]'.replace(/\[/g, '%5B').replace(/\]/g, '%5D');
     const r = rows(await ctx.text('https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv?' + q, { timeoutMs: 60000 })).filter((x) => x.analysed_sst && x.analysed_sst !== 'NaN'), v = r.map((x) => +x.analysed_sst);
     if (!v.length) throw new Error('no SST values');
-    ctx.env('sst', { meanC: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100, minC: Math.min(...v), maxC: Math.max(...v), grid: r.map((x) => [+x.latitude, +x.longitude, Math.round(+x.analysed_sst * 100) / 100]), source: 'JPL MUR v4.1 via NOAA CoastWatch', area: 'Kerry Atlantic & Tralee Bay' }, ts(r[0].time));
+    ctx.env('sst', { meanC: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100, minC: Math.min(...v), maxC: Math.max(...v), grid: r.map((x) => [+x.latitude, +x.longitude, Math.round(+x.analysed_sst * 100) / 100]), source: 'JPL MUR v4.1 via NOAA CoastWatch', area: 'Dublin Atlantic & Dublin Bay' }, ts(r[0].time));
   },
 });
 

@@ -2,9 +2,9 @@ import { defineAdapter, plain, ts } from '../../core/adapter.ts';
 import { BOUNDS, inBounds, type Entity } from '../../../../shared/model.ts';
 import { DAY, HOUR } from './_util.ts';
 
-/** Public EV charging stations across County Kerry from OpenStreetMap (ESB ecars, EasyGo, Ionity, Tesla, Lidl). */
+/** Public EV charging stations across County Dublin from OpenStreetMap (ESB ecars, EasyGo, Ionity, Tesla, Lidl). */
 const osmEv = defineAdapter({
-  id: 'kerry-ev',
+  id: 'dublin-ev',
   intervalMs: 12 * HOUR,
   async poll(ctx) {
     const kept = ctx.cacheGet<Entity[]>('list');
@@ -18,7 +18,7 @@ const osmEv = defineAdapter({
       const op = t.operator || t.brand || t.network;
       const label = plain(t.name || (op ? `${op} EV Charger` : 'EV Charging Station'), 60);
       out.push({
-        id: 'kerry-ev:' + el.id, kind: 'ev', source: 'kerry-ev', basis: 'observed', label, lat, lon, t: now,
+        id: 'dublin-ev:' + el.id, kind: 'ev', source: 'dublin-ev', basis: 'observed', label, lat, lon, t: now,
         props: {
           network: op || undefined, capacity: t.capacity ? +t.capacity || t.capacity : undefined,
           fee: t.fee || undefined, hours: t.opening_hours || undefined,

@@ -2,7 +2,7 @@ import { defineAdapter, ts } from '../../core/adapter.ts';
 import { CENTER } from '../../../../shared/model.ts';
 import { emit, type Raw } from './_events.ts';
 
-/** Ticketmaster Ireland live gigs & arena shows across Kerry (Gleneagle INEC Killarney, Siamsa Tíre, etc.). */
+/** Ticketmaster Ireland live gigs & arena shows across Dublin (3Arena, the Aviva, Croke Park, Vicar Street, etc.). */
 const ticketmaster = defineAdapter({
   id: 'ticketmaster',
   intervalMs: 4 * 3600e3,

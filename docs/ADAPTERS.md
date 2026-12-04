@@ -17,7 +17,7 @@ See `server/src/adapters/transit/irishrail.ts` and `server/src/adapters/env/wate
 - Secrets come only from `ctx.secret()`; declare them in `requires` or `optional`. Without `requires`, the adapter stays dormant.
 - **Google Maps Platform compliance:** never cache raw GMP API responses in SQLite (`ctx.cacheSet`), always request minimal `X-Goog-FieldMask` fields, and halt cleanly on HTTP `400`, `403`, or `429`.
 - Privacy: strip personal data (applicant names, phone numbers, vehicle registrations) using `redact()` or field omission.
-- Clip to Tralee & Mid/North Kerry (`inBounds`) unless publishing regional sea/sky context.
+- Clip to Dublin & Mid/North Dublin (`inBounds`) unless publishing regional sea/sky context.
 - Prefer metric units (`°C`, `km/h`, `m`) for weather, roads, and rivers; keep `ft`/`kt` for aviation and `kt` for maritime vessels.
 
 ## Props the renderer understands

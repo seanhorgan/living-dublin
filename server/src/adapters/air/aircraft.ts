@@ -2,12 +2,12 @@ import { defineAdapter, distM, FT, HttpError, MPS_PER_KNOT, ts, type AdapterCont
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
-import { EIKY, classify, RunwayLog } from './_runways.ts';
+import { EIDW, classify, RunwayLog } from './_runways.ts';
 
 const FI = 'https://opendata.adsb.fi/api/v3/lat/52.27/lon/-9.70/dist/75', LOL = 'https://api.adsb.lol/v2/point/52.27/-9.70/75';
 /** adsb.lol allows 500 requests a day without a key (1,000 with a free one). */
 const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
-/** GPS height minus sea-level height around County Kerry (EGM96 geoid undulation, metres). */
+/** GPS height minus sea-level height around County Dublin (EGM96 geoid undulation, metres). */
 const GEOID = 57;
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
@@ -38,7 +38,7 @@ async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number;
   throw st.fiError ?? new Error('no aircraft provider available');
 }
 
-/** Aircraft over Tralee, Kerry Airport (EIKY) and the SW Ireland Atlantic approaches from community ADS-B receivers. */
+/** Aircraft over County Dublin, Dublin Airport (EIDW) and the Irish Sea approaches from community ADS-B receivers. */
 export default defineAdapter({
   id: 'aircraft',
   intervalMs: 5000,
@@ -58,14 +58,14 @@ export default defineAdapter({
       if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { cleared.delete(a.hex); continue; }
       if (via === 'adsb.fi') cleared.set(a.hex, t0);
       const t = now - age * 1000, call = a.flight?.trim() || undefined, airline = call && AIRLINE.test(call) ? call : undefined;
-      const alt = ground ? (distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 3500 ? 34 : undefined)
+      const alt = ground ? (distM(a.lat, a.lon, EIDW.lat, EIDW.lon) < 3500 ? 34 : undefined)
         : a.alt_geom != null ? Math.max(0, a.alt_geom * FT - GEOID)
         : typeof a.alt_baro === 'number' ? Math.max(0, a.alt_baro * FT + (qnh - 1013.25) * 8.23) : undefined;
       const vr = (a.geom_rate ?? a.baro_rate) != null ? (a.geom_rate ?? a.baro_rate)! * FT / 60 : undefined;
       const gs = a.gs != null ? a.gs * MPS_PER_KNOT : undefined, heading = a.track ?? a.true_heading;
       let rw: { op: 'arr' | 'dep'; rwy: string } | undefined;
       const heli = isHeli(a);
-      if (!ground && !heli && alt != null && gs != null && a.track != null && vr != null && distM(a.lat, a.lon, EIKY.lat, EIKY.lon) < 20e3) {
+      if (!ground && !heli && alt != null && gs != null && a.track != null && vr != null && distM(a.lat, a.lon, EIDW.lat, EIDW.lon) < 20e3) {
         rw = classify({ lat: a.lat, lon: a.lon, alt, track: a.track, gs, vr });
         if (rw && airline) log.add(a.hex, rw.op, rw.rwy, t);
       }
@@ -80,14 +80,14 @@ export default defineAdapter({
         props: {
           callsign: airline, type: a.t, typeName, category: a.category, onGround: ground || undefined, vr: vr == null ? undefined : +vr.toFixed(1),
           squawk: a.squawk, airline: name, from: leg?.from, to: leg?.to, routeBasis: leg ? 'scheduled' : undefined,
-          runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing Kerry runway ${rw.rwy}` : `Departing Kerry runway ${rw.rwy}`) : undefined, via,
+          runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing Dublin runway ${rw.rwy}` : `Departing Dublin runway ${rw.rwy}`) : undefined, via,
         },
       });
     }
     ctx.setEntities(out);
-    const low = out.filter((e) => inBounds(e.lat, e.lon, 0.3) && (e.alt ?? 0) < 4000).sort((x, y) => distM(x.lat, x.lon, EIKY.lat, EIKY.lon) - distM(y.lat, y.lon, EIKY.lat, EIKY.lon));
+    const low = out.filter((e) => inBounds(e.lat, e.lon, 0.3) && (e.alt ?? 0) < 4000).sort((x, y) => distM(x.lat, x.lon, EIDW.lat, EIDW.lon) - distM(y.lat, y.lon, EIDW.lat, EIDW.lon));
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);
     const s = log.summary();
-    if (s.last) ctx.env('runways', { airport: 'EIKY', ...s, last: undefined }, s.last, 'estimated');
+    if (s.last) ctx.env('runways', { airport: 'EIDW', ...s, last: undefined }, s.last, 'estimated');
   },
 });
