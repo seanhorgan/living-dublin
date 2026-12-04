@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { brotliCompressSync, constants, gunzipSync, gzip, gzipSync } from 'node:zlib';
 import { promisify } from 'node:util';
 import type { Entity } from '../../shared/model.ts';
-import { Busy, BodyCache, clientKey, Gate, RateLimiter } from './core/guard.ts';
+import { Busy, BodyCache, clientKey, DailyCap, Gate, RateLimiter } from './core/guard.ts';
 import { installLog } from './core/log.ts';
 import { startWatchdog } from './core/watchdog.ts';
 import { Streams } from './core/stream.ts';
@@ -53,7 +53,11 @@ setTimeout(safe('intel', () => intel.tick()), 15000);
 // ---------------------------------------------------------------- protection
 const TRUST = process.env.TRUST_PROXY ?? '';
 const limiter = new RateLimiter(), heavy = new Gate(2, 12), relay = new Gate(4, 24), askGate = new Gate(2, 10), blocks = new BodyCache(24e6);
-setInterval(() => limiter.prune(), 60000);
+// Every /api/ask is a paid model call, so a per-visitor daily ceiling sits on top of the burst limiter:
+// the bucket above allows ~30 a minute forever, which is fine for a person and expensive for a script.
+const ASK_DAILY_LIMIT = Math.max(1, +(process.env.ASK_DAILY_LIMIT ?? 100));
+const asksPerDay = new DailyCap();
+setInterval(() => { limiter.prune(); asksPerDay.prune(); }, 60000);
 const streams = new Streams(store, +(process.env.MAX_CLIENTS ?? 400), +(process.env.MAX_STREAMS_PER_IP ?? 8));
 const tally = { req: 0, limited: 0, err: 0 };
 /** [tokens per second, burst] per visitor. Sized so an enthusiastic person never notices. */
@@ -150,6 +154,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const question = typeof payload?.question === 'string' ? payload.question.trim() : '';
       if (!question) return send(req, res, { error: 'question required' }, 400);
       const search = Boolean(payload?.search);
+      if (!asksPerDay.take(key, ASK_DAILY_LIMIT)) return tooMany(res, 3600);
       const out = await askGate.run(() => askTralee(store, question, { search }));
       return send(req, res, out, 200, 'no-store');
     }
