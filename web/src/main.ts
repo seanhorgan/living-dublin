@@ -31,7 +31,10 @@ let en!: Engine;
 try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live 3D map would crawl.' : 'Living Kerry needs WebGL 2, which this browser does not offer.', e instanceof SoftwareOnly); }
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // First view: Tralee Town Centre & Town Park in the foreground, looking WSW over Blennerville Windmill, Slieve Mish & Tralee Bay
-const OPENING = isPhone() ? { x: -450, z: 220, dist: 5800, az: 245, tilt: 28 } : { x: -420, z: 240, dist: 4500, az: 245, tilt: 25 };
+// Open on the county, not the town: the bake covers 51.57-52.58N, -10.53..-9.02E, whose centre is
+// about 5 km west and 22 km south of Tralee in the local metric frame (x east, z south).
+const COUNTY = { x: -5000, z: 21800 };
+const OPENING = isPhone() ? { ...COUNTY, dist: 40000, az: 245, tilt: 34 } : { ...COUNTY, dist: 34000, az: 245, tilt: 38 };
 const OPEN_FROM = { dist: OPENING.dist * 1.24, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
 // Shareable camera in the URL hash
 const hash = /^#([-\d.]+),([-\d.]+),([\d.]+),([-\d.]+),([\d.]+)/.exec(location.hash);
