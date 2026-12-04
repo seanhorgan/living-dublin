@@ -27,6 +27,25 @@ export function clientKey(req: IncomingMessage, trust: string): string {
   return ip;
 }
 
+/** Coarse per-visitor daily ceiling for endpoints that cost money to serve (ask = one Gemini call). */
+export class DailyCap {
+  private m = new Map<string, { day: number; n: number }>();
+  constructor(private max = 20000) {}
+  /** true when this key is still under `limit` for the current UTC day */
+  take(key: string, limit: number, now = Date.now()): boolean {
+    const day = Math.floor(now / 864e5);
+    let b = this.m.get(key);
+    if (!b || b.day !== day) { if (this.m.size >= this.max) this.prune(now); b = { day, n: 0 }; this.m.set(key, b); }
+    if (b.n >= limit) return false;
+    b.n++; return true;
+  }
+  prune(now = Date.now()) {
+    const day = Math.floor(now / 864e5);
+    for (const [k, b] of this.m) if (b.day < day - 1) this.m.delete(k);
+  }
+  get size() { return this.m.size; }
+}
+
 /** Runs at most `n` jobs at once with a short queue; beyond that, callers are told to come back. */
 export class Gate {
   private active = 0; private q: (() => void)[] = [];
