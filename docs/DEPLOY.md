@@ -1,6 +1,6 @@
 # Deploying Living Tralee
 
-Living Tralee runs on **Google Cloud Run** (recommended, with Vertex AI Gemini 2.5 Flash + Cloud Storage tile mounting) or on any Docker host.
+Living Tralee runs on **Google Cloud Run** (recommended, with Vertex AI Gemini Flash + Cloud Storage tile mounting) or on any Docker host.
 
 ## Option 1: Google Cloud Run + Cloud Storage (Recommended)
 

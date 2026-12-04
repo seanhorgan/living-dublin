@@ -8,6 +8,7 @@ export interface GeminiStatus {
   enabled: boolean;
   mode: 'vertex' | 'api-key' | 'disabled';
   model: string;
+  models: string[];
   lastBriefingAt: number | null;
   lastError: string | null;
 }
@@ -42,16 +43,39 @@ const KNOWN_PLACES: AskPlace[] = [
   ...VENUES.map((v) => ({ name: v.name, lat: v.lat, lon: v.lon })),
 ];
 
-function getConfig(): { mode: 'vertex' | 'api-key' | 'disabled'; model: string } {
-  const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const DEFAULT_MODEL = 'gemini-3.8-flash';
+/** Tried in order when the primary model is unavailable (retired, or not served in this region). */
+const DEFAULT_MODEL_FALLBACKS = 'gemini-3.5-flash,gemini-3.5-flash-lite';
+
+/**
+ * Ordered model candidates for every Gemini call: `GEMINI_MODEL` first, then
+ * `GEMINI_MODEL_FALLBACKS` (comma-separated). Google retires model IDs on a schedule
+ * (`gemini-2.5-flash` went away on 20 Oct 2026) and availability differs by region, so a
+ * single hard-coded ID turns a routine retirement into a dead feature.
+ */
+export function modelChain(env: NodeJS.ProcessEnv = process.env): string[] {
+  const primary = (env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+  const extra = (env.GEMINI_MODEL_FALLBACKS ?? DEFAULT_MODEL_FALLBACKS)
+    .split(',').map((s) => s.trim()).filter(Boolean);
+  return [...new Set([primary, ...extra].filter(Boolean))];
+}
+
+/** True when the error means "this model ID is not available to us", i.e. try the next one. */
+export function isModelUnavailable(e: unknown): boolean {
+  const msg = String((e as any)?.message ?? e);
+  return /NOT_FOUND|Publisher model|not found or your project does not have access|^\D*404\D/i.test(msg);
+}
+
+function getConfig(): { mode: 'vertex' | 'api-key' | 'disabled'; models: string[] } {
+  const models = modelChain();
   const useVertex = /^(1|true|yes)$/i.test(process.env.GOOGLE_GENAI_USE_VERTEXAI ?? '');
-  if (useVertex && process.env.GOOGLE_CLOUD_PROJECT) return { mode: 'vertex', model };
-  if (process.env.GEMINI_API_KEY) return { mode: 'api-key', model };
-  return { mode: 'disabled', model };
+  if (useVertex && process.env.GOOGLE_CLOUD_PROJECT) return { mode: 'vertex', models };
+  if (process.env.GEMINI_API_KEY) return { mode: 'api-key', models };
+  return { mode: 'disabled', models };
 }
 
 let cachedClient: { key: string; ai: GoogleGenAI } | null = null;
-function getClient(): { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; model: string } | null {
+function getClient(): { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; models: string[] } | null {
   const cfg = getConfig();
   if (cfg.mode === 'disabled') return null;
   const sig = cfg.mode === 'vertex'
@@ -67,7 +91,7 @@ function getClient(): { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; model: stri
       : new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
     cachedClient = { key: sig, ai };
   }
-  return { ai: cachedClient.ai, mode: cfg.mode, model: cfg.model };
+  return { ai: cachedClient.ai, mode: cfg.mode, models: cfg.models };
 }
 
 const ieTime = (t: number) =>
@@ -202,7 +226,7 @@ function extractPlaces(text: string): AskPlace[] {
 }
 
 /** Local zero-key fallback answering common questions directly from the live telemetry store. */
-function localFallbackAnswer(store: Store, question: string): AskResult {
+function localFallbackAnswer(store: Store, question: string, note?: string): AskResult {
   const { snapshot, sources } = buildTelemetryContext(store);
   const q = question.toLowerCase();
   const lines: string[] = [];
@@ -254,7 +278,7 @@ function localFallbackAnswer(store: Store, question: string): AskResult {
   if (!lines.length) {
     lines.push(`Living Tralee is currently tracking ${snapshot.activeSourcesOk} live Kerry sources. Live feeds are still warming up, so try again in a few seconds.`);
   }
-  lines.push('Set GEMINI_API_KEY (or GOOGLE_GENAI_USE_VERTEXAI=true with GOOGLE_CLOUD_PROJECT) in .env to enable Gemini synthesis and Google Search grounding.');
+  lines.push(note ?? 'Set GEMINI_API_KEY (or GOOGLE_GENAI_USE_VERTEXAI=true with GOOGLE_CLOUD_PROJECT) in .env to enable Gemini synthesis and Google Search grounding.');
 
   const answer = lines.join('\n\n');
   return {
@@ -264,6 +288,36 @@ function localFallbackAnswer(store: Store, question: string): AskResult {
 }
 
 /** Interactive "Ask Tralee" grounded on live store telemetry (with optional Google Search grounding). */
+type GeminiClient = { ai: GoogleGenAI; mode: 'vertex' | 'api-key'; models: string[] };
+
+/** Last model in the chain that actually answered, so steady-state calls go straight to it. */
+let lastGoodModel: string | null = null;
+
+/**
+ * Call Gemini with the configured model chain and return the first model that answers.
+ * A retired or region-unavailable model (404 / "Publisher model ... not found") is skipped in
+ * favour of the next candidate; returns null when every candidate is unavailable.
+ */
+async function generateWithChain(
+  client: GeminiClient, contents: string, config: any,
+): Promise<{ resp: any; model: string } | null> {
+  const order = lastGoodModel && client.models.includes(lastGoodModel)
+    ? [lastGoodModel, ...client.models.filter((m) => m !== lastGoodModel)]
+    : client.models;
+  for (const model of order) {
+    try {
+      const resp = await client.ai.models.generateContent({ model, contents, config });
+      lastGoodModel = model;
+      return { resp, model };
+    } catch (e) {
+      if (!isModelUnavailable(e)) throw e;
+      console.error('gemini: model unavailable, trying next:', model, String((e as any)?.message ?? e).slice(0, 140));
+    }
+  }
+  console.error('gemini-intel: no candidate model is available:', order.join(', '));
+  return null;
+}
+
 export async function askTralee(store: Store, question: string, opts: { search?: boolean } = {}): Promise<AskResult> {
   const cleanQ = question.trim().slice(0, 400);
   const client = getClient();
@@ -287,11 +341,12 @@ export async function askTralee(store: Store, question: string, opts: { search?:
   };
   if (opts.search) config.tools = [{ googleSearch: {} }];
 
-  const resp = await client.ai.models.generateContent({
-    model: client.model,
-    contents: prompt,
-    config,
+  const picked = await generateWithChain(client, prompt, config).catch((e) => {
+    console.error('ask:', String((e as any)?.message ?? e).slice(0, 160));
+    return null;
   });
+  if (!picked) return localFallbackAnswer(store, cleanQ, 'Gemini synthesis is unavailable at the moment, so this is a direct summary of live Kerry telemetry.');
+  const resp = picked.resp;
 
   const answer = (resp.text ?? '').trim() || 'No response returned by Gemini.';
   const webSources: { title: string; url: string }[] = [];
@@ -305,7 +360,7 @@ export async function askTralee(store: Store, question: string, opts: { search?:
   }
 
   return {
-    answer, model: client.model, mode: client.mode,
+    answer, model: picked.model, mode: client.mode,
     grounded: Boolean(opts.search && webSources.length),
     sources: sources.slice(0, 10),
     webSources: webSources.slice(0, 5),
@@ -333,7 +388,8 @@ export class GeminiIntel {
     return {
       enabled: cfg.mode !== 'disabled',
       mode: cfg.mode,
-      model: cfg.model,
+      model: lastGoodModel ?? cfg.models[0],
+      models: cfg.models,
       lastBriefingAt: this.lastBriefingAt,
       lastError: this.lastError,
     };
@@ -360,10 +416,7 @@ export class GeminiIntel {
     if (snapshot.activeSourcesOk < 3) return; // wait until feeds have populated
     this.inflight = true;
     try {
-      const resp = await client.ai.models.generateContent({
-        model: client.model,
-        contents: `LIVE KERRY TELEMETRY:\n${JSON.stringify(snapshot)}\n\nSynthesize 1 or 2 crisp cross-source town briefing observations connecting weather, tides, rivers, transport, sky, or local events around Tralee and County Kerry. Never repeat a single raw alert verbatim; connect at least two signals when possible. Use only facts present in the JSON.`,
-        config: {
+      const picked = await generateWithChain(client, `LIVE KERRY TELEMETRY:\n${JSON.stringify(snapshot)}\n\nSynthesize 1 or 2 crisp cross-source town briefing observations connecting weather, tides, rivers, transport, sky, or local events around Tralee and County Kerry. Never repeat a single raw alert verbatim; connect at least two signals when possible. Use only facts present in the JSON.`, {
           systemInstruction: 'You write brief, factual, dry-voiced live observations for Living Tralee (Tralee & County Kerry, Ireland). Metric units only (Celsius, km/h, m). No hype, no speculation, no invented numbers.',
           temperature: 0.2,
           maxOutputTokens: 320,
@@ -387,7 +440,9 @@ export class GeminiIntel {
             required: ['observations'],
           },
         },
-      });
+      );
+      if (!picked) throw new Error('no candidate Gemini model is available');
+      const resp = picked.resp;
       const parsed = JSON.parse(resp.text || '{}') as { observations?: { text: string; kind: string; place?: string }[] };
       const now = Date.now();
       const ttl = Math.max(12 * 60e3, +(process.env.GEMINI_BRIEFING_INTERVAL_MS ?? 10 * 60e3) * 1.4);
