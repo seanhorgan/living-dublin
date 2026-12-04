@@ -15,8 +15,8 @@
 #   SCALE_TO_ZERO=true                   # true: min-instances=0 (~$0-5/mo); false: min-instances=1 always-warm (~$26/mo)
 #   CPU=1                                # default 1 for scale-to-zero, or 0.5 when SCALE_TO_ZERO=false
 #   MEMORY=1Gi                           # default 1Gi for scale-to-zero, or 512Mi when SCALE_TO_ZERO=false
-#   GEMINI_MODEL=gemini-3.5-flash
-#   GEMINI_MODEL_FALLBACKS=gemini-3.8-flash,gemini-3.5-flash-lite   # tried if the primary is retired/unavailable
+#   GEMINI_MODEL=gemini-3.8-flash          # $0.75/$3.75 per 1M in/out (intro) vs 3.5 Flash's $1.50/$9.00
+#   GEMINI_MODEL_FALLBACKS=gemini-3.7-flash,gemini-3.5-flash-lite   # tried if the primary is retired/unavailable
 #   GEMINI_LOCATION=global               # Vertex endpoint; every Gemini 3.x model 404s on europe-west1 here
 #   GEMINI_BRIEFING_INTERVAL_MS=1800000  # 30 min default (~$1.20/mo if always on)
 #   USE_VERTEXAI=true                    # true: Vertex AI ADC (no API key); false: use GEMINI_SECRET
@@ -34,8 +34,8 @@ SERVICE="${SERVICE:-living-dublin}"
 REPO="${REPO:-living-dublin}"
 CITY_BUCKET="${CITY_BUCKET:-living-dublin-city-${PROJECT_ID}}"
 SCALE_TO_ZERO="${SCALE_TO_ZERO:-true}"
-GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.5-flash}"
-GEMINI_MODEL_FALLBACKS="${GEMINI_MODEL_FALLBACKS:-gemini-3.8-flash,gemini-3.5-flash-lite}"
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
+GEMINI_MODEL_FALLBACKS="${GEMINI_MODEL_FALLBACKS:-gemini-3.7-flash,gemini-3.5-flash-lite}"
 GEMINI_BRIEFING_INTERVAL_MS="${GEMINI_BRIEFING_INTERVAL_MS:-1800000}"
 USE_VERTEXAI="${USE_VERTEXAI:-true}"
 SA_NAME="${SA_NAME:-living-tralee-sa}"   # shared least-privilege runtime SA in the project
