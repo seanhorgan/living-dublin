@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isModelUnavailable, modelChain } from '../server/src/intel/gemini.ts';
+import { isModelUnavailable, modelChain, parseObservations } from '../server/src/intel/gemini.ts';
 
 describe('gemini model chain', () => {
   it('defaults to a currently-served model, not a retired one', () => {
@@ -26,5 +26,32 @@ describe('gemini model chain', () => {
     expect(isModelUnavailable(new Error('429 Resource has been exhausted'))).toBe(false);
     expect(isModelUnavailable(new Error('403 PERMISSION_DENIED'))).toBe(false);
     expect(isModelUnavailable(new Error('fetch failed'))).toBe(false);
+  });
+});
+describe('briefing response parsing', () => {
+  it('reads the JSON it asked for', () => {
+    const out = parseObservations('{"observations":[{"text":"Rain is clearing over Tralee.","kind":"weather"}]}');
+    expect(out).toEqual([{ text: 'Rain is clearing over Tralee.', kind: 'weather' }]);
+  });
+
+  it('copes with a fenced or chatty JSON reply', () => {
+    const fenced = '```json\n{"observations":[{"text":"Wind is easing at Fenit.","kind":"harbor"}]}\n```';
+    expect(parseObservations(fenced)?.[0]?.text).toBe('Wind is easing at Fenit.');
+    const chatty = 'Here are the observations:\n{"observations":[{"text":"Tide is turning at Fenit.","kind":"harbor"}]}';
+    expect(parseObservations(chatty)?.[0]?.text).toBe('Tide is turning at Fenit.');
+  });
+
+  it('falls back to prose instead of throwing, which is what broke the live briefings', () => {
+    const prose = "Rain is clearing over Tralee with a light westerly. The tide at Fenit turned ten minutes ago.";
+    const out = parseObservations(prose);
+    expect(out).toHaveLength(2);
+    expect(out?.[0]?.text).toContain('Rain is clearing');
+    expect(out?.[0]?.kind).toBe('weather');
+  });
+
+  it('returns null rather than inventing an observation from nothing', () => {
+    expect(parseObservations('')).toBeNull();
+    expect(parseObservations(undefined)).toBeNull();
+    expect(parseObservations('ok')).toBeNull();
   });
 });
