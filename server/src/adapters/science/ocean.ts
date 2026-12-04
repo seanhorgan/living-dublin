@@ -9,9 +9,18 @@ const argo = defineAdapter({
   id: 'argo-floats',
   intervalMs: 6 * 3600e3,
   async poll(ctx) {
-    const q = enc('platform_number,time,latitude,longitude&time>=now-20days&latitude>=52.6&latitude<=54.2&longitude>=-6.8&longitude<=-4.6&distinct()');
+    const q = enc('platform_number,time,latitude,longitude&time>=now-20days&latitude>=51.7&latitude<=54.4&longitude>=-8.2&longitude<=-4.4&distinct()');
     const latest = new Map<string, any>();
-    for (const r of rows(await ctx.text('https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.csv?' + q, { timeoutMs: 60000 }))) {
+    let csvText = '';
+    try {
+      csvText = await ctx.text('https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.csv?' + q, { timeoutMs: 60000 });
+    } catch (e) {
+      // ERDDAP answers 404 "Your query produced no matching results" when no float has surfaced in
+      // the box recently. That is an empty sea, not a broken feed: publish nothing and stay healthy.
+      if (/no matching results|Not Found/i.test(String((e as Error)?.message ?? e))) csvText = '';
+      else throw e;
+    }
+    for (const r of csvText ? rows(csvText) : []) {
       const p = latest.get(r.platform_number); if (!p || r.time > p.time) latest.set(r.platform_number, r);
     }
     ctx.setEntities([...latest.values()].map((r): Entity => ({

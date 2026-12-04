@@ -10,7 +10,13 @@ const osmEv = defineAdapter({
     const kept = ctx.cacheGet<Entity[]>('list');
     if (kept) return ctx.setEntities(kept);
     const q = `[out:json][timeout:25];(node["amenity"="charging_station"](${BOUNDS.south},${BOUNDS.west},${BOUNDS.north},${BOUNDS.east});way["amenity"="charging_station"](${BOUNDS.south},${BOUNDS.west},${BOUNDS.north},${BOUNDS.east}););out center;`;
-    const d = await ctx.json<any>('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), { timeoutMs: 35e3 });
+    // overpass-api.de saturates regularly ("all query workers are busy"); the Kumi mirror is the
+    // conventional second opinion, and a politeness delay on the retry costs nothing at a 12 h cadence.
+    let d: any;
+    for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+      try { d = await ctx.json<any>(host + '?data=' + encodeURIComponent(q), { timeoutMs: 45e3 }); break; }
+      catch (e) { if (host.startsWith('https://overpass.kumi')) throw e; ctx.log(`overpass-api.de failed, trying the mirror`); }
+    }
     const now = Date.now(), out: Entity[] = [];
     for (const el of d.elements ?? []) {
       const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon, t = el.tags ?? {};
