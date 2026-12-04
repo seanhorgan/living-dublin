@@ -365,7 +365,7 @@ for f in hoods['features']:
     g = to_local(shapely.geometry.shape(f['geometry'])); g = g if g.is_valid else g.buffer(0)
     HOODS.append((f['properties'].get('name') or '?', g))
 HTREE = STRtree([g for _, g in HOODS])
-TOWNS = {'Tralee Town Centre', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin'}
+TOWNS = {'Tralee Town Centre', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin', 'Ballybunion', 'Tarbert & Ballylongford', 'Glenbeigh & Rossbeigh', 'Kenmare', 'Kilgarvan', 'Sneem', 'Cahersiveen', 'Valentia & Portmagee', 'Waterville', 'Ballinskelligs & Derrynane', 'Allihies & Eyeries'}
 
 def parse_num(s):
     m = re.search(r'[\d.]+', str(s or ''))
@@ -473,7 +473,7 @@ for g, cl, mat, w, br, lyr, one, nl, name, link, lit in ROADS:
     if not is_lit:
         mp = g.interpolate(0.5, normalized=True)
         h_name = hood_at(mp.x, mp.y)
-        is_lit = (cl <= 5 and h_name in {'Tralee Town Centre', 'Caherslee & Mounthawk', 'Oakpark & North Tralee', 'Ballymullen & Manor', 'Ballyard & Tralee Bay', 'Blennerville', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin'})
+        is_lit = (cl <= 5 and h_name in {'Tralee Town Centre', 'Caherslee & Mounthawk', 'Oakpark & North Tralee', 'Ballymullen & Manor', 'Ballyard & Tralee Bay', 'Blennerville', 'Listowel', 'Killarney & Lough Leane', 'Dingle', 'Castleisland', 'Killorglin', 'Ballybunion', 'Tarbert & Ballylongford', 'Glenbeigh & Rossbeigh', 'Kenmare', 'Kilgarvan', 'Sneem', 'Cahersiveen', 'Valentia & Portmagee', 'Waterville', 'Ballinskelligs & Derrynane', 'Allihies & Eyeries'})
     if not is_lit: continue
     step = 44.0 if cl <= 3 else 56.0
     for s in np.arange(step * 0.5, g.length, step):
