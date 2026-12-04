@@ -21,7 +21,9 @@ print('overture clipped ok', flush=True)
 import sys as _sys
 _sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import S, W, N, E
-lo, hi, slo, shi = c.execute(f"select min(bbox.xmin), max(bbox.xmax), min(bbox.ymin), max(bbox.ymax) from '{out}/building.parquet'").fetchone()
+lo, hi, slo, shi = c.execute(
+    f"select min(ST_XMin(g)), max(ST_XMax(g)), min(ST_YMin(g)), max(ST_YMax(g)) "
+    f"from (select ST_GeomFromWKB(wkb) g from '{out}/building.parquet')").fetchone()
 print(f'clip extent lon {lo:.3f}..{hi:.3f} lat {slo:.3f}..{shi:.3f}; frame {W}..{E} {S}..{N}', flush=True)
 assert lo is not None, 'overture clip is empty'
 assert lo < W + 0.05 and hi > E - 0.05 and slo < S + 0.05 and shi > N - 0.05, \
