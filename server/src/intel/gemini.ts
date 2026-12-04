@@ -374,6 +374,38 @@ export async function askTralee(store: Store, question: string, opts: { search?:
  * Reads live Kerry telemetry every ~10 minutes and publishes 1 to 2 strictly evidence-grounded
  * cross-source observations into the Store feed (`gemini:brief-*`).
  */
+/**
+ * Briefing responses are asked for as JSON, but a model that ignores the schema must not cost us the
+ * whole briefing: fall back to fenced JSON, then a brace slice, then treating the text as one or two
+ * plain sentences. Returns null when there is nothing usable.
+ */
+export function parseObservations(raw: string | undefined | null): { text: string; kind: string; place?: string }[] | null {
+  const t = (raw ?? '').trim();
+  if (!t) return null;
+  const unfenced = t.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  for (const candidate of [unfenced, t]) {
+    try {
+      const parsed = JSON.parse(candidate) as { observations?: { text: string; kind: string; place?: string }[] };
+      if (Array.isArray(parsed?.observations)) return parsed.observations;
+    } catch { /* try the next shape */ }
+  }
+  const a = unfenced.indexOf('{'), b = unfenced.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try {
+      const parsed = JSON.parse(unfenced.slice(a, b + 1)) as { observations?: { text: string; kind: string }[] };
+      if (Array.isArray(parsed?.observations)) return parsed.observations;
+    } catch { /* fall through to prose */ }
+  }
+  // Prose: one sentence per line, or split on sentence ends. Better a briefing than a logged error.
+  const sentences = unfenced
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+    .map((s) => s.replace(/^[-*\d.\s]+/, '').trim())
+    .filter((s) => s.length >= 20 && s.length <= 240);
+  if (!sentences.length) return null;
+  return sentences.slice(0, 2).map((text) => ({ text, kind: 'weather' }));
+}
+
 export class GeminiIntel {
   private timer: ReturnType<typeof setInterval> | null = null;
   private warmup: ReturnType<typeof setTimeout> | null = null;
@@ -443,10 +475,9 @@ export class GeminiIntel {
       );
       if (!picked) throw new Error('no candidate Gemini model is available');
       const resp = picked.resp;
-      const parsed = JSON.parse(resp.text || '{}') as { observations?: { text: string; kind: string; place?: string }[] };
+      const list = (parseObservations(resp.text) ?? []).slice(0, 2);
       const now = Date.now();
       const ttl = Math.max(12 * 60e3, +(process.env.GEMINI_BRIEFING_INTERVAL_MS ?? 10 * 60e3) * 1.4);
-      const list = (parsed.observations ?? []).slice(0, 2);
       list.forEach((item, idx) => {
         const text = String(item.text ?? '').trim().slice(0, 220);
         if (!text) return;
