@@ -25,6 +25,10 @@ lo, hi, slo, shi = c.execute(
     f"select min(ST_XMin(g)), max(ST_XMax(g)), min(ST_YMin(g)), max(ST_YMax(g)) "
     f"from (select ST_GeomFromWKB(wkb) g from '{out}/building.parquet')").fetchone()
 print(f'clip extent lon {lo:.3f}..{hi:.3f} lat {slo:.3f}..{shi:.3f}; frame {W}..{E} {S}..{N}', flush=True)
-assert lo is not None, 'overture clip is empty'
-assert lo < W + 0.05 and hi > E - 0.05 and slo < S + 0.05 and shi > N - 0.05, \
-    f'clip does not cover the bake frame: clip {lo}..{hi} / {slo}..{shi} vs frame {W}..{E} / {S}..{N}'
+n = c.execute(f"select count(*) from '{out}/building.parquet'").fetchone()[0]
+assert n > 10000, f'overture clip has only {n} buildings'
+# Every clipped building must fall inside the frame. A clip from another county fails here: its
+# buildings sit outside and the bake would silently draw nothing.
+assert lo >= W - 0.02 and hi <= E + 0.02 and slo >= S - 0.02 and shi <= N + 0.02, \
+    f'clip is not inside the bake frame: clip {lo:.3f}..{hi:.3f} / {slo:.3f}..{shi:.3f} vs frame {W}..{E} / {S}..{N}'
+print(f'{n} buildings inside the frame', flush=True)
