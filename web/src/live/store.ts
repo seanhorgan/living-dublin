@@ -9,6 +9,18 @@ export class Live {
   now() { return Date.now() + this.skew; }
   get<T = any>(k: string): T | undefined { return this.env.get(k)?.value as T; }
   start() {
+    // A hidden tab holds no connection. An open /api/stream is a request that never
+    // completes, which keeps a Cloud Run instance (and its CPU-seconds) billed for as long
+    // as the tab is open — including background tabs nobody is looking at. Close it when
+    // hidden, reconnect (a fresh snapshot) when visible again.
+    if (!this.vis) {
+      this.vis = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') this.sleep();
+        else if (!this.es) { this.wait = 1000; this.start(); }
+      });
+    }
+    if (document.visibilityState === 'hidden') return;
     this.es?.close(); const es = (this.es = new EventSource('/api/stream')); this.lastMsg = Date.now();
     es.addEventListener('s', (m) => { this.wait = 1000; this.snapshot(JSON.parse((m as MessageEvent).data)); this.state(true); });
     es.addEventListener('d', (m) => { this.lastMsg = Date.now(); this.delta(JSON.parse((m as MessageEvent).data), false); });
@@ -17,6 +29,9 @@ export class Live {
     if (!this.dog) this.dog = setInterval(() => { if (this.es && Date.now() - this.lastMsg > 45000) { this.state(false); this.es.close(); this.start(); } }, 10000);
   }
   private dog: any = 0;
+  private vis = false;
+  /** Drop the stream while the tab is hidden, so an unlooked-at tab costs nothing. */
+  private sleep() { this.es?.close(); this.es = null; this.state(false); }
   private state(c: boolean) { if (c !== this.connected) { this.connected = c; this.onState.forEach((f) => f()); } }
   private clock(t: number) { const s = t - Date.now(); this.skew = this.skew ? this.skew * 0.9 + s * 0.1 : s; }
   private snapshot(d: Delta) {
