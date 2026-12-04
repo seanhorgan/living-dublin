@@ -14,7 +14,8 @@ steps:
       - -c
       - |
         set -euo pipefail
-        apt-get update -qq && apt-get install -yqq --no-install-recommends curl ca-certificates >/dev/null
+        # python:3.12-slim has no libexpat, which python-osmium links against; scipy wants libgomp.
+        apt-get update -qq && apt-get install -yqq --no-install-recommends curl ca-certificates libexpat1 libgomp1 libsqlite3-0 zlib1g libbz2-1.0 >/dev/null
         pip install -q --no-cache-dir -r tools/bake/requirements.txt
         mkdir -p .geo/osm .geo/overture .geo/ras .geo/misc out
         get() { [ -s "$2" ] || curl -fsSL --retry 3 -o "$2" "$1"; }
