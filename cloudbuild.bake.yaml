@@ -46,9 +46,9 @@ steps:
       - -c
       - |
         set -euo pipefail
-        gsutil -m rsync -r out gs://living-dublin-city-living-dublin
-        gsutil -h "Cache-Control:public, max-age=60" cp out/meta.json gs://living-dublin-city-living-dublin/meta.json
-        gsutil cp city.tar gs://living-dublin-city-living-dublin/releases/city.tar
+        gsutil -m rsync -r out gs://living-dublin-city-$PROJECT_ID
+        gsutil -h "Cache-Control:public, max-age=60" cp out/meta.json gs://living-dublin-city-$PROJECT_ID/meta.json
+        gsutil cp city.tar gs://living-dublin-city-$PROJECT_ID/releases/city.tar
 
 timeout: 3600s
 options:

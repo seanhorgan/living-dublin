@@ -1,8 +1,8 @@
 # Data sources
 
-Generated 2026-12-04 05:41 UTC by `npm run registry` from `registry/*.json`. Do not edit by hand; edit the registry.
+Generated 2026-12-04 06:23 UTC by `npm run registry` from `registry/*.json`. Do not edit by hand; edit the registry.
 
-**66 sources investigated.** 44 integrated with no credentials, 17 integrated but waiting for a key, 5 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 0 rejected.
+**65 sources investigated.** 43 integrated with no credentials, 17 integrated but waiting for a key, 5 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 0 rejected.
 
 Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulated*. "Age" is how old the newest observation was when we last heard from the source. Full fields (endpoints, limits, licenses, caveats) are in the registry files and in the app under data sources.
 
@@ -10,7 +10,7 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 
 | Source | What it adds | To activate |
 |---|---|---|
-| Ticketmaster Ireland (Dublin venues) | Concerts and arena shows at Gleneagle INEC Killarney and across Dublin | Set TICKETMASTER_API_KEY in .env |
+| Ticketmaster Ireland (Dublin venues) | Concerts and arena shows at 3Arena, the Aviva, Croke Park, Vicar Street and across Dublin | Set TICKETMASTER_API_KEY in .env |
 | Google Maps Platform Places API (New) | Live open/closed status for cultural, civic & park landmarks around Dublin | Enable Places API (New) in Google Cloud Console and set GOOGLE_MAPS_API_KEY in .env |
 | OpenAQ Ireland air monitors | Reference air quality monitors near Dublin | Get a free key at explore.openaq.org and set OPENAQ_API_KEY in .env |
 | Google Maps Platform Air Quality API | Local EAQI/UAQI, pollutant concentrations and health recommendations for Dublin | Enable Air Quality API in Google Cloud Console and set GOOGLE_MAPS_API_KEY in .env |
@@ -28,12 +28,12 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | AISHub pooled vessels | Live AIS vessels for receiver contributors | Set AISHUB_USERNAME in .env |
 | TFI GTFS-Realtime buses (Bus Éireann & Local Link Dublin) | Live GPS positions of Bus Éireann & Local Link Dublin buses | Register a free account at developer.nationaltransport.ie and set TFI_GTFSR_API_KEY in .env |
 
-## Integrated (44)
+## Integrated (43)
 
 | Source | Provider | Class | State | Age | Response | License | Known limitations |
 |---|---|---|---|---|---|---|---|
 | [ADS-B aircraft over Dublin & Atlantic approaches](https://github.com/adsbfi/opendata) | adsb.fi / adsb.lol community receivers | live | – | – | – | Open / ODbL (adsb.lol) | Military, police, medical and privacy-flagged aircraft are withheld. Flight routes come from community schedules. |
-| [Dublin Airport (EIKY) METAR](https://aviationweather.gov/data/api/) | NOAA Aviation Weather Center / Met Éire… | near-real-time | – | – | – | Public domain | Dublin Airport METAR reports during operating hours; Shannon/Cork provide 24h backup |
+| [Dublin Airport (EIDW) METAR](https://aviationweather.gov/data/api/) | NOAA Aviation Weather Center / Met Éire… | near-real-time | – | – | – | Public domain | Dublin Airport METAR reports during operating hours; Shannon/Cork provide 24h backup |
 | [Dublin planning applications (all four authorities)](https://www.eplanning.ie/) | Department of Housing, Local Government… | near-real-time | – | – | – | CC BY 4.0 (data.gov.ie / DHLGH) | Applicant names and private addresses are stripped on ingest. Only applications with a mappable point inside the county are shown. |
 | [County Dublin landmarks & venues](https://www.openstreetmap.org/) | Curated from OpenStreetMap | static | – | – | – | ODbL 1.0 | Capacities are approximate published figures |
 | [Dublin club GAA news (St Vincent's, Lucan Sarsfields, Thomas Davis)](https://www.stvincentsgaa.ie/) | St Vincent's / Lucan Sarsfields / Thoma… | near-real-time | – | – | – | Public RSS (headlines & links only) | News, not a fixture feed; inter-county fixtures come through the Dublin GAA adapter. |
@@ -42,13 +42,13 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | [RTÉ News · Dublin, The Liberty & Extra.ie](https://www.rte.ie/news/dublin/) | RTÉ / The Liberty / Extra.ie | near-real-time | – | – | – | Public RSS (headlines & links only) | Headlines and short excerpts with links to the original journalism; the national outlets are filtered to items naming a Dublin place |
 | [Shamrock Rovers club news](https://www.shamrockrovers.ie/) | Shamrock Rovers FC | near-real-time | – | – | – | Public RSS (headlines & links only) | Club news, not live scores. |
 | [Shelbourne Park greyhound racing](https://www.grireland.ie/results/) | Greyhound Racing Ireland (grireland.ie) | near-real-time | – | – | – | Public web page; attribution to Greyhound Racing Ireland | Scraped tables, no API. Only the latest meeting is summarised; live cards and sectionals need a paid feed. |
-| [Current weather (Met Éireann Valentia, EIKY METAR & Open-Meteo)](https://www.met.ie/open-data) | Met Éireann / NOAA AWC / Open-Meteo | near-real-time | – | – | – | CC BY 4.0 (Met Éireann / Open-Meteo) | Blends observed EIKY/Valentia synoptic readings with Open-Meteo upper-cloud and precipitation estimates for Dublin |
-| [Dublin 1991–2020 climate normals](https://www.met.ie/climate/30-year-averages) | Met Éireann (Valentia Observatory) | historical | – | – | – | CC BY 4.0 (Met Éireann) | Monthly averages rather than daily station records |
+| [Current weather (Met Éireann Phoenix Park, EIDW METAR & Open-Meteo)](https://www.met.ie/open-data) | Met Éireann (Phoenix Park), NOAA AWC & … | near-real-time | – | – | – | CC BY 4.0 (Met Éireann / Open-Meteo) | Blends observed EIDW/Phoenix Park synoptic readings with Open-Meteo upper-cloud and precipitation estimates for Dublin |
+| [Dublin 1991–2020 climate normals](https://www.met.ie/climate/30-year-averages) | Met Éireann (Dublin Airport 1991–2020 n… | historical | – | – | – | CC BY 4.0 (Met Éireann) | Monthly averages rather than daily station records |
 | [Dublin 48-hour weather forecast](https://open-meteo.com/en/docs) | Open-Meteo | near-real-time | – | – | – | CC BY 4.0 | Numerical weather model output |
 | [Dublin air quality & UV (CAMS)](https://open-meteo.com/en/docs/air-quality-api) | Copernicus CAMS via Open-Meteo | near-real-time | – | – | – | CC BY 4.0 | Regional CAMS assimilation model |
-| [Dublin Port tide gauge & Dublin Bay predictions](https://www.marine.ie/site-area/data-services/real-time-observations/tidal-observations) | Marine Institute (ERDDAP imiTidePredict… | live | – | – | – | CC BY 4.0 (OPW / Marine Institute Ireland) | Chart Datum (LAT) offset from OD Malin at Fenit is approximate (~2.65 m) |
+| [Dublin Port tide gauge & Dublin Bay predictions](https://www.marine.ie/site-area/data-services/real-time-observations/tidal-observations) | Marine Institute (ERDDAP imiTidePredict… | live | – | – | – | CC BY 4.0 (OPW / Marine Institute Ireland) | Chart Datum (LAT) offset from OD Malin at Dublin Port is taken from the live gauge (~2.46 m) and held constant in the prediction-only path |
 | [EPA Ireland Dublin bathing water quality](https://www.beaches.ie/) | Environmental Protection Agency (EPA Ir… | historical | – | – | – | CC BY 4.0 (EPA Ireland) | Sampling runs during Ireland's official bathing season (May–September) |
-| [Ireland precipitation radar](https://www.rainviewer.com/api.html) | RainViewer | near-real-time | – | – | – | RainViewer public API | Zoom-6 composite tile covering Munster |
+| [Ireland precipitation radar](https://www.rainviewer.com/api.html) | RainViewer | near-real-time | – | – | – | RainViewer public API | Zoom-6 composite tile covering Ireland |
 | [Met Éireann weather & marine warnings](https://www.met.ie/open-data) | Met Éireann | live | – | – | – | CC BY 4.0 (Met Éireann) | Empty list when no active warnings are in force |
 | [OPW Dublin river & estuarine gauges](https://waterlevel.ie/) | Office of Public Works (OPW Ireland) | live | – | – | – | CC BY 4.0 (OPW Ireland) | Unverified real-time hydrometric telemetry; not for flood defence decisions |
 | [Sensor.Community citizen air sensors](https://sensor.community/) | Sensor.Community | near-real-time | – | – | – | DbCL 1.0 | Citizen hardware; count in Dublin fluctuates |
@@ -67,13 +67,12 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | [OpenStreetMap Dublin edits](https://wiki.openstreetmap.org/wiki/API_v0.6) | OpenStreetMap contributors | near-real-time | – | – | – | ODbL 1.0 | Wide regional edits are filtered out |
 | [RIPE Atlas Ireland probes](https://atlas.ripe.net/docs/apis/rest-api-reference/) | RIPE NCC | near-real-time | – | – | – | CC BY 4.0 (RIPE NCC) | Counts only; probe host locations are not published |
 | [RIPEstat BGP visibility (HEAnet/MTU Dublin, Eir, Vodafone, INEX)](https://stat.ripe.net/docs/02.data-api/) | RIPE NCC | near-real-time | – | – | – | RIPEstat Terms | Backbone visibility only |
-| [SondeHub weather balloons (Valentia Observatory & SW Ireland)](https://sondehub.org/) | SondeHub volunteers | live | – | – | – | Open community telemetry | Empty between balloon flights |
+| [SondeHub weather balloons (Ireland)](https://sondehub.org/) | SondeHub volunteers | live | – | – | – | Open community telemetry | Empty between balloon flights |
 | [Wikipedia edits on Dublin places](https://www.mediawiki.org/wiki/API:Main_page) | Wikimedia Foundation | near-real-time | – | – | – | CC BY-SA 4.0 | Walks geo-tagged Dublin articles in batches of 50 |
 | [WSPR shortwave propagation (SW Ireland IO52/IO62)](https://wspr.live/) | wspr.live / amateur radio volunteers | near-real-time | – | – | – | Open amateur radio data | Totals only; no callsigns published |
 | [Dublin Bay & Banna Strand sea state](https://open-meteo.com/en/docs/marine-weather-api) | Open-Meteo Marine | near-real-time | – | – | – | CC BY 4.0 | Modelled sea state rather than an in-situ wave buoy |
 | [Irish Weather Buoy Network (M3, M6, M4, M5)](https://erddap.marine.ie/erddap/info/IWBNetwork/index.html) | Marine Institute Ireland / Met Éireann | near-real-time | – | – | – | CC BY 4.0 (Marine Institute Ireland) | Offshore buoys; coastal swell inside Dublin Bay is lower |
 | [Open Waters AIS vessels](https://openwaters.io/ais/) | Open Waters / AISHub volunteers | live | – | – | – | Open Waters personal/community terms | Coverage depends on volunteer VHF shore receivers around Fenit, Dingle and Loop Head |
-| [Shannon Ferry (Tarbert – Killimer) timetable](https://www.shannonferries.com/timetables/) | Shannon Ferries | scheduled | – | – | – | Published timetable | Timetable only; does not reflect unscheduled weather cancellations (check live AIS for moving vessel) |
 | [Irish Rail Dublin stations & live departures](https://api.irishrail.ie/realtime/) | Iarnród Éireann / Irish Rail | live | – | – | – | Irish Rail Open Data / PSI | Departure boards cover next 90 minutes |
 | [Irish Rail live trains](https://api.irishrail.ie/realtime/) | Iarnród Éireann / Irish Rail | live | – | – | – | Irish Rail Open Data / PSI | Some trains report station-snapped positions rather than continuous GPS between blocks |
 

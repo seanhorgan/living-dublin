@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy Living Dublin publicly to Google Cloud Run with:
-# - Baked 3D Dublin tiles (~53 MB) mounted read-only from Cloud Storage (GCS)
-# - Dedicated least-privilege runtime service account (Vertex AI + GCS bucket viewer + optional Secret Manager)
+# - Baked County Dublin 3D tiles (~75 MB) mounted read-only from Cloud Storage (GCS)
+# - The project's least-privilege runtime service account (Vertex AI + GCS bucket viewer + optional Secret Manager)
 # - Public-safe ODbL aircraft feed (AIRCRAFT_PROVIDER=adsb.lol)
 # - Free-tier-friendly scale-to-zero default (or set SCALE_TO_ZERO=false for 24/7 warm history)
 #
@@ -15,14 +15,15 @@
 #   SCALE_TO_ZERO=true                   # true: min-instances=0 (~$0-5/mo); false: min-instances=1 always-warm (~$26/mo)
 #   CPU=1                                # default 1 for scale-to-zero, or 0.5 when SCALE_TO_ZERO=false
 #   MEMORY=1Gi                           # default 1Gi for scale-to-zero, or 512Mi when SCALE_TO_ZERO=false
-#   GEMINI_MODEL=gemini-3.8-flash
-#   GEMINI_MODEL_FALLBACKS=gemini-3.5-flash,gemini-3.5-flash-lite   # tried if the primary is retired/unavailable
+#   GEMINI_MODEL=gemini-3.5-flash
+#   GEMINI_MODEL_FALLBACKS=gemini-3.8-flash,gemini-3.5-flash-lite   # tried if the primary is retired/unavailable
+#   GEMINI_LOCATION=global               # Vertex endpoint; every Gemini 3.x model 404s on europe-west1 here
 #   GEMINI_BRIEFING_INTERVAL_MS=1800000  # 30 min default (~$1.20/mo if always on)
 #   USE_VERTEXAI=true                    # true: Vertex AI ADC (no API key); false: use GEMINI_SECRET
 #   GEMINI_SECRET=gemini-api-key         # Secret Manager secret name when USE_VERTEXAI=false
 #   MAPS_SECRET=google-maps-api-key      # Optional Secret Manager secret for Google Maps Platform adapters
 #   TFI_SECRET=tfi-gtfsr-api-key         # Optional Secret Manager secret for TFI GTFS-R buses
-#   PUBLIC_URL=                          # Optional canonical URL (e.g. https://livingdublin.example.com)
+#   PUBLIC_URL=https://dublin.horgan.net  # Canonical URL used in OpenGraph previews
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -33,11 +34,11 @@ SERVICE="${SERVICE:-living-dublin}"
 REPO="${REPO:-living-dublin}"
 CITY_BUCKET="${CITY_BUCKET:-living-dublin-city-${PROJECT_ID}}"
 SCALE_TO_ZERO="${SCALE_TO_ZERO:-true}"
-GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
-GEMINI_MODEL_FALLBACKS="${GEMINI_MODEL_FALLBACKS:-gemini-3.5-flash,gemini-3.5-flash-lite}"
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.5-flash}"
+GEMINI_MODEL_FALLBACKS="${GEMINI_MODEL_FALLBACKS:-gemini-3.8-flash,gemini-3.5-flash-lite}"
 GEMINI_BRIEFING_INTERVAL_MS="${GEMINI_BRIEFING_INTERVAL_MS:-1800000}"
 USE_VERTEXAI="${USE_VERTEXAI:-true}"
-SA_NAME="${SA_NAME:-living-dublin-sa}"
+SA_NAME="${SA_NAME:-living-tralee-sa}"   # shared least-privilege runtime SA in the project
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 if [ -z "$PROJECT_ID" ]; then
@@ -92,11 +93,12 @@ IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:$(date +%Y%m%d-
 echo "==> Building container image ${IMAGE} via Cloud Build"
 gcloud builds submit --tag "$IMAGE" --project "$PROJECT_ID" .
 
-ENV_VARS="TRUST_PROXY=proxy,DATA_DIR=/tmp/living-dublin-data,AIRCRAFT_PROVIDER=adsb.lol,GEMINI_MODEL=${GEMINI_MODEL},GEMINI_MODEL_FALLBACKS=${GEMINI_MODEL_FALLBACKS},GEMINI_BRIEFING_INTERVAL_MS=${GEMINI_BRIEFING_INTERVAL_MS},GOOGLE_ROUTES_INTERVAL_MIN=60"
+ENV_VARS="TRUST_PROXY=cloudflare,DATA_DIR=/tmp/living-dublin-data,AIRCRAFT_PROVIDER=adsb.lol,GEMINI_MODEL=${GEMINI_MODEL},GEMINI_MODEL_FALLBACKS=${GEMINI_MODEL_FALLBACKS},GEMINI_BRIEFING_INTERVAL_MS=${GEMINI_BRIEFING_INTERVAL_MS},GOOGLE_ROUTES_INTERVAL_MIN=60,ASK_DAILY_LIMIT=${ASK_DAILY_LIMIT:-100}"
 if [ "$USE_VERTEXAI" = "true" ]; then
-  ENV_VARS="${ENV_VARS},GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION}"
+  ENV_VARS="${ENV_VARS},GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${GEMINI_LOCATION:-global}"
 fi
-if [ -n "${PUBLIC_URL:-}" ]; then
+PUBLIC_URL="${PUBLIC_URL:-https://dublin.horgan.net}"
+if [ -n "$PUBLIC_URL" ]; then
   ENV_VARS="${ENV_VARS},PUBLIC_URL=${PUBLIC_URL}"
 fi
 
@@ -147,7 +149,7 @@ gcloud run deploy "$SERVICE" \
   --cpu "$CPU" \
   --memory "$MEMORY" \
   --min-instances "$MIN_INSTANCES" \
-  --max-instances 4 \
+  --max-instances 2 \
   --timeout 3600 \
   --session-affinity \
   "${CPU_FLAGS[@]}" \

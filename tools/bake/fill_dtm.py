@@ -1,4 +1,4 @@
-"""Build the 10 m ground elevation raster for Dublin & Dublin from AWS Terrarium elevation tiles (z13)."""
+"""Build the 10 m ground elevation raster for County Dublin from AWS Terrarium elevation tiles (z13)."""
 import sys, os, io, math, numpy as np, requests, concurrent.futures as cf
 from PIL import Image
 from scipy import ndimage

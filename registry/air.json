@@ -1,42 +1,48 @@
 [
-  {
-    "id": "aircraft",
-    "name": "ADS-B aircraft over Dublin & Atlantic approaches",
-    "provider": "adsb.fi / adsb.lol community receivers",
-    "category": "Air",
-    "docs": "https://github.com/adsbfi/opendata",
-    "endpoint": "https://opendata.adsb.fi/api/v3/lat/52.27/lon/-9.70/dist/75",
-    "dataType": "Live aircraft positions, altitudes, velocities, Dublin Airport (EIKY) runway inference",
-    "coverage": "75 nm around Dublin & Dublin Airport",
-    "auth": "None (optional ADSB_LOL_API_KEY for fallback)",
-    "pricing": "Free",
-    "rateLimit": "1 req/s (adsb.fi)",
-    "updateFrequency": "5 seconds",
-    "observedLatency": null,
-    "license": "Open / ODbL (adsb.lol)",
-    "class": "live",
-    "status": "integrated",
-    "tested": { "at": "2026-12-03", "result": "HTTP 200 with live traffic over Dublin & North Atlantic tracks" },
-    "limitations": "Military, police, medical and privacy-flagged aircraft are withheld. Flight routes come from community schedules."
+ {
+  "id": "aircraft",
+  "name": "ADS-B aircraft over Dublin & Atlantic approaches",
+  "provider": "adsb.fi / adsb.lol community receivers",
+  "category": "Air",
+  "docs": "https://github.com/adsbfi/opendata",
+  "endpoint": "https://opendata.adsb.fi/api/v3/lat/52.27/lon/-9.70/dist/75",
+  "dataType": "Live aircraft positions, altitudes, velocities, Dublin Airport (EIDW) runway inference",
+  "coverage": "75 nm around Dublin & Dublin Airport",
+  "auth": "None (optional ADSB_LOL_API_KEY for fallback)",
+  "pricing": "Free",
+  "rateLimit": "1 req/s (adsb.fi)",
+  "updateFrequency": "5 seconds",
+  "observedLatency": null,
+  "license": "Open / ODbL (adsb.lol)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-03",
+   "result": "HTTP 200 with live traffic over Dublin & North Atlantic tracks"
   },
-  {
-    "id": "dublin-metar",
-    "name": "Dublin Airport (EIKY) METAR",
-    "provider": "NOAA Aviation Weather Center / Met Éireann",
-    "category": "Air",
-    "docs": "https://aviationweather.gov/data/api/",
-    "endpoint": "https://aviationweather.gov/api/data/metar?ids=EIKY,EINN,EICK&format=json",
-    "dataType": "Aviation weather observations, visibility, QNH, flight category",
-    "coverage": "Dublin Airport (EIKY), Shannon (EINN), Cork (EICK)",
-    "auth": "None",
-    "pricing": "Free",
-    "rateLimit": "Polite polling",
-    "updateFrequency": "30 minutes",
-    "observedLatency": null,
-    "license": "Public domain",
-    "class": "near-real-time",
-    "status": "integrated",
-    "tested": { "at": "2026-12-03", "result": "HTTP 200 JSON METAR" },
-    "limitations": "Dublin Airport METAR reports during operating hours; Shannon/Cork provide 24h backup"
-  }
+  "limitations": "Military, police, medical and privacy-flagged aircraft are withheld. Flight routes come from community schedules."
+ },
+ {
+  "id": "dublin-metar",
+  "name": "Dublin Airport (EIDW) METAR",
+  "provider": "NOAA Aviation Weather Center / Met Éireann",
+  "category": "Air",
+  "docs": "https://aviationweather.gov/data/api/",
+  "endpoint": "https://aviationweather.gov/api/data/metar?ids=EIDW,EINN,EICK&format=json",
+  "dataType": "Aviation weather observations, visibility, QNH, flight category",
+  "coverage": "Dublin Airport (EIDW), Shannon (EINN), Cork (EICK)",
+  "auth": "None",
+  "pricing": "Free",
+  "rateLimit": "Polite polling",
+  "updateFrequency": "30 minutes",
+  "observedLatency": null,
+  "license": "Public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-03",
+   "result": "HTTP 200 JSON METAR"
+  },
+  "limitations": "Dublin Airport METAR reports during operating hours; Shannon/Cork provide 24h backup"
+ }
 ]

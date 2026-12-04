@@ -75,7 +75,7 @@
   "category": "Culture",
   "docs": "https://developer.ticketmaster.com/",
   "endpoint": "https://app.ticketmaster.com/discovery/v2/events.json",
-  "dataType": "Concerts and arena shows at Gleneagle INEC Killarney and across Dublin",
+  "dataType": "Concerts and arena shows at 3Arena, the Aviva, Croke Park, Vicar Street and across Dublin",
   "coverage": "45 km around Dublin",
   "auth": "Free API key (TICKETMASTER_API_KEY)",
   "pricing": "Free tier",

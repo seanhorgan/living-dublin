@@ -6,7 +6,7 @@ export const LAYERS: Layer[] = [
   { id: 'commuter', name: 'Irish Rail', group: 'Moving', on: true, kinds: ['commuter', 'amtrak', 'subway', 'lightrail'], icon: 'train', color: '#00843d', far: 99 },
   { id: 'bus', name: 'Bus Éireann & Local Link', group: 'Moving', on: true, kinds: ['bus', 'silverline', 'shuttle'], icon: 'bus', color: '#d9272e', far: 99 },
   { id: 'air', name: 'Aircraft & Dublin Airport', group: 'Moving', on: true, kinds: ['aircraft', 'helicopter'], icon: 'plane', color: '#7d9db5', far: 99 },
-  { id: 'sea', name: 'Vessels & Dublin Port ferries', group: 'Moving', on: true, kinds: ['ferry', 'vessel'], icon: 'boat', color: '#2f86a6', far: 99 },
+  { id: 'sea', name: 'Vessels & Dublin Port traffic', group: 'Moving', on: true, kinds: ['ferry', 'vessel'], icon: 'boat', color: '#2f86a6', far: 99 },
   { id: 'traffic', name: 'Ambient road traffic', group: 'Moving', on: true, icon: 'car', color: '#8d8a86', far: 99, note: 'simulated' },
   { id: 'stations', name: 'Rail stations', group: 'Moving', on: true, kinds: ['station'], icon: 'T', color: '#00843d', far: 24 },
   { id: 'transitalerts', name: 'Transit alerts', group: 'Moving', on: true, events: ['transit-alert', 'elevator-outage'], icon: 'alert', color: '#d98a2b', far: 12 },
