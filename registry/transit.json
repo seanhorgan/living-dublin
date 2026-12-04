@@ -47,7 +47,7 @@
     "docs": "https://developer.nationaltransport.ie/",
     "endpoint": "https://api.nationaltransport.ie/gtfsr/v2/Vehicles",
     "dataType": "Live GPS positions of Bus Éireann & Local Link Kerry buses",
-    "coverage": "Tralee & County Kerry bus routes",
+    "coverage": "County Kerry bus routes",
     "auth": "Free API subscription key (TFI_GTFSR_API_KEY)",
     "pricing": "Free",
     "rateLimit": "Per NTA developer portal tier",

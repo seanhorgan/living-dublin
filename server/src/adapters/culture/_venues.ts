@@ -1,4 +1,4 @@
-/** Curated Tralee & County Kerry landmarks, stadiums, arts venues, parks, beaches and civic sites (OSM coordinates).
+/** Curated County Kerry landmarks, stadiums, arts venues, parks, beaches and civic sites (OSM coordinates).
  *  Columns: key, name, kind, capacity (0 = not applicable/unknown), lat, lon, name aliases, street address, town initial. */
 type Row = [string, string, string, number, number, number, string, string, string];
 const ROWS: Row[] = [

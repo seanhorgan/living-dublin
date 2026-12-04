@@ -20,7 +20,7 @@ const prog = (s: string, k: number) => { boot.querySelector('p')!.textContent = 
 prog('Laying out the streets of Kerry', 0.06);
 /** Shown when the 3D scene cannot run here, with an option to retry anyway. */
 function fallback(why: string, retry: boolean): never {
-  const f = h('div', { class: 'fall' }, h('div', {}, h('h1', {}, 'Living Tralee'), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lt.force', '1'); sessionStorage.removeItem('lt.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
+  const f = h('div', { class: 'fall' }, h('div', {}, h('h1', {}, 'Living Kerry'), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lt.force', '1'); sessionStorage.removeItem('lt.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
   document.body.append(f); boot.remove(); (window as any).lt = { fallback: why }; throw new Error(why);
 }
 const sess = (k: string) => { try { return sessionStorage.getItem('lt.' + k); } catch { return null; } };
@@ -28,7 +28,7 @@ if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out o
 const pref = (k: string, d: any) => { try { return JSON.parse(localStorage.getItem('lt.' + k) ?? 'null') ?? d; } catch { return d; } };
 const canvas = document.getElementById('city') as HTMLCanvasElement;
 let en!: Engine;
-try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live 3D map would crawl.' : 'Living Tralee needs WebGL 2, which this browser does not offer.', e instanceof SoftwareOnly); }
+try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live 3D map would crawl.' : 'Living Kerry needs WebGL 2, which this browser does not offer.', e instanceof SoftwareOnly); }
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // First view: Tralee Town Centre & Town Park in the foreground, looking WSW over Blennerville Windmill, Slieve Mish & Tralee Bay
 const OPENING = isPhone() ? { x: -450, z: 220, dist: 5800, az: 245, tilt: 28 } : { x: -420, z: 240, dist: 4500, az: 245, tilt: 25 };

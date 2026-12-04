@@ -1,4 +1,4 @@
-# Build and deploy Living Tralee to Google Cloud Run (europe-west1, Ireland-adjacent EU region).
+# Build and deploy Living Kerry to Google Cloud Run (europe-west1, Ireland-adjacent EU region).
 # Example:
 #   gcloud builds submit --config cloudbuild.yaml \
 #     --substitutions=_REGION=europe-west1,_SERVICE=living-tralee,_CITY_BUCKET=living-tralee-city-$PROJECT_ID

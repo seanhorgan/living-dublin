@@ -383,7 +383,7 @@
   },
   {
     "id": "gemini-intel",
-    "name": "Google Gemini Town Intelligence & Ask Tralee",
+    "name": "Google Gemini Town Intelligence & Ask Kerry",
     "provider": "Google (Gemini API / Vertex AI)",
     "category": "Intelligence",
     "docs": "https://ai.google.dev/gemini-api/docs",

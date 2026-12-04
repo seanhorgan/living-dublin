@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Living Tralee publicly to Google Cloud Run with:
+# Deploy Living Kerry publicly to Google Cloud Run with:
 # - Baked 3D Kerry tiles (~53 MB) mounted read-only from Cloud Storage (GCS)
 # - Dedicated least-privilege runtime service account (Vertex AI + GCS bucket viewer + optional Secret Manager)
 # - Public-safe ODbL aircraft feed (AIRCRAFT_PROVIDER=adsb.lol)
@@ -64,7 +64,7 @@ gcloud services enable \
 echo "==> Ensuring dedicated least-privilege runtime service account ${SA_EMAIL}"
 gcloud iam service-accounts describe "$SA_EMAIL" --project "$PROJECT_ID" >/dev/null 2>&1 \
   || gcloud iam service-accounts create "$SA_NAME" \
-       --display-name="Living Tralee Cloud Run runtime" \
+       --display-name="Living Kerry Cloud Run runtime" \
        --project "$PROJECT_ID"
 
 if [ "$USE_VERTEXAI" = "true" ]; then
@@ -158,5 +158,5 @@ gcloud run deploy "$SERVICE" \
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
 echo ""
-echo "Living Tralee deployed: ${URL}"
+echo "Living Kerry deployed: ${URL}"
 echo "Health check: curl -fsS ${URL}/api/health"

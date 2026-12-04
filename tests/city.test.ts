@@ -110,7 +110,7 @@ describe.skipIf(!existsSync(city + '/meta.json'))('baked Tralee & Kerry city', (
   });
 });
 
-describe('Kerry intelligence & Ask Tralee', () => {
+describe('Kerry intelligence & Ask Kerry', () => {
   const now = Date.now();
   const ev = (id: string, o: Partial<CityEvent>): CityEvent => ({ id, kind: 'weather-alert', source: 'met-warnings', title: 'Status Orange Wind warning for Kerry', t: now - 6e5, severity: 2, basis: 'observed', props: {}, lat: 52.2713, lon: -9.7016, ...o });
   const v = (id: string, o: Partial<Entity>): Entity => ({ id, kind: 'commuter', source: 'irishrail-trains', label: 'Irish Rail A310', lat: 52.2747, lon: -9.6984, t: now, basis: 'observed', props: {}, ...o });
@@ -146,7 +146,7 @@ describe('Kerry intelligence & Ask Tralee', () => {
     expect(o[0].text).toMatch(/A380/);
   });
 
-  it('provides a factual local telemetry fallback for Ask Tralee without Gemini keys', async () => {
+  it('provides a factual local telemetry fallback for Ask Kerry without Gemini keys', async () => {
     const prevKey = process.env.GEMINI_API_KEY, prevV = process.env.GOOGLE_GENAI_USE_VERTEXAI;
     delete process.env.GEMINI_API_KEY; delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
     try {
